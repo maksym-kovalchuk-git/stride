@@ -1,6 +1,14 @@
 import Link from 'next/link'
 import { z } from 'zod'
 
+import {
+  formatDateTime,
+  formatMoney,
+  needsRefund,
+  paymentMethodLabel,
+  shortOrderId,
+  statusLabel,
+} from '@/features/admin-orders/model/orderFormat'
 import { createClient } from '@/shared/lib/supabase/server'
 
 // Список замовлень адмінки. Серверний компонент: дані читаються серверним клієнтом із сесією
@@ -22,15 +30,6 @@ const STATUS_FILTERS = [
 ] as const
 
 type StatusFilter = (typeof STATUS_FILTERS)[number]['value']
-
-const STATUS_LABELS: Record<string, string> = Object.fromEntries(
-  STATUS_FILTERS.filter((f) => f.value !== 'all' && f.value !== 'refund').map((f) => [f.value, f.label]),
-)
-
-const PAYMENT_LABELS: Record<string, string> = {
-  card_online: 'Картка',
-  after_delivery: 'При отриманні',
-}
 
 // Адресу може змінити будь-хто: невідоме значення — це all / сторінка 1, а не помилка.
 // Масив (?status=a&status=b) теж не пройде enum і впаде в catch
@@ -55,17 +54,6 @@ type OrderRow = {
     phone: string | null
     np_city_name: string | null
   } | null
-}
-
-// Часовий пояс явно: на Vercel сервер працює в UTC
-const dateFormat = new Intl.DateTimeFormat('uk-UA', {
-  timeZone: 'Europe/Kyiv',
-  dateStyle: 'short',
-  timeStyle: 'short',
-})
-
-function needsRefund(order: Pick<OrderRow, 'status' | 'liqpay_status'>): boolean {
-  return order.status === 'cancelled' && order.liqpay_status === 'success'
 }
 
 function buildHref(status: StatusFilter, page = 1): string {
@@ -174,19 +162,18 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<'/admi
                 .join(' ')
               return (
                 <tr key={order.id} style={{ borderTop: '1px solid #eee' }}>
-                  <td>{dateFormat.format(new Date(order.created_at))}</td>
+                  <td>{formatDateTime(order.created_at)}</td>
                   <td>
-                    {/* Сторінка деталей — наступний крок */}
                     <Link href={`/admin/orders/${order.id}`}>
-                      <code>{order.id.slice(0, 8)}</code>
+                      <code>{shortOrderId(order.id)}</code>
                     </Link>
                   </td>
                   <td>{recipient || '—'}</td>
                   <td>{address?.phone ?? '—'}</td>
                   <td>{address?.np_city_name ?? '—'}</td>
-                  <td>{Number(order.total_amount).toLocaleString('uk-UA')} грн</td>
-                  <td>{PAYMENT_LABELS[order.payment_method] ?? order.payment_method}</td>
-                  <td>{STATUS_LABELS[order.status] ?? order.status}</td>
+                  <td>{formatMoney(order.total_amount)}</td>
+                  <td>{paymentMethodLabel(order.payment_method)}</td>
+                  <td>{statusLabel(order.status)}</td>
                   <td>
                     {needsRefund(order) && (
                       <strong style={{ color: '#c00' }}>Повернути кошти</strong>
