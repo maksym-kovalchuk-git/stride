@@ -10,6 +10,7 @@ import {
   shortOrderId,
   statusLabel,
 } from '@/features/admin-orders/model/orderFormat'
+import { OrderStatusActions } from '@/features/admin-orders/ui/OrderStatusActions'
 import { createClient } from '@/shared/lib/supabase/server'
 
 // Деталі замовлення в адмінці. Усі запити — серверним клієнтом користувача, тобто під RLS
@@ -172,6 +173,19 @@ export default async function AdminOrderDetailsPage({ params }: PageProps<'/admi
           </tr>
         </tbody>
       </table>
+
+      <section style={sectionStyle}>
+        <h2>Змінити статус</h2>
+        <OrderStatusActions
+          // key за замовленням: /admin/orders/A → /admin/orders/B — та сама сторінка, і без key React
+          // зберіг би компонент разом із «Статус змінено» від замовлення A.
+          // Не за статусом: тоді після успіху компонент створився б заново й повідомлення зникло б одразу
+          key={order.id}
+          orderId={order.id}
+          status={order.status}
+          paidByCard={order.payment_method === 'card_online' && order.liqpay_status === 'success'}
+        />
+      </section>
 
       {order.payment_method === 'card_online' && (
         <section style={sectionStyle}>
