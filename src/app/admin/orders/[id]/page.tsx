@@ -6,6 +6,7 @@ import {
   formatDateTime,
   formatMoney,
   needsRefund,
+  novaPoshtaTrackingUrl,
   paymentMethodLabel,
   shortOrderId,
   statusLabel,
@@ -15,7 +16,7 @@ import { createClient } from '@/shared/lib/supabase/server'
 
 // Деталі замовлення в адмінці. Усі запити — серверним клієнтом користувача, тобто під RLS
 // (is_admin() у політиках orders, addresses, order_items, order_status_history, profiles).
-// Зміна статусу — окремим кроком (серверна дія + admin_set_order_status).
+// Зміна статусу — OrderStatusActions (серверна дія + admin_set_order_status).
 
 // Клієнт без згенерованих типів не знає зв'язків «багато до одного», тож рядки описуємо явно
 type OrderRow = {
@@ -29,6 +30,7 @@ type OrderRow = {
   liqpay_order_id: string | null
   payment_attempts: number
   user_id: string | null
+  np_ttn: string | null
   addresses: {
     recipient_first_name: string | null
     recipient_last_name: string | null
@@ -78,7 +80,7 @@ export default async function AdminOrderDetailsPage({ params }: PageProps<'/admi
       .from('orders')
       .select(
         'id, created_at, status, payment_method, total_amount, ' +
-          'liqpay_status, liqpay_payment_id, liqpay_order_id, payment_attempts, user_id, ' +
+          'liqpay_status, liqpay_payment_id, liqpay_order_id, payment_attempts, user_id, np_ttn, ' +
           'addresses(recipient_first_name, recipient_last_name, phone, np_city_name, np_branch_name)',
       )
       .eq('id', orderId)
@@ -166,6 +168,18 @@ export default async function AdminOrderDetailsPage({ params }: PageProps<'/admi
           <tr>
             <td style={cellStyle}>Оплата</td>
             <td>{paymentMethodLabel(order.payment_method)}</td>
+          </tr>
+          <tr>
+            <td style={cellStyle}>ТТН</td>
+            <td>
+              {order.np_ttn ? (
+                <a href={novaPoshtaTrackingUrl(order.np_ttn)} target="_blank" rel="noopener noreferrer">
+                  <code>{order.np_ttn}</code>
+                </a>
+              ) : (
+                '—'
+              )}
+            </td>
           </tr>
           <tr>
             <td style={cellStyle}>Покупець</td>

@@ -44,6 +44,12 @@ export function formatMoney(value: number | string): string {
   return `${Number(value).toLocaleString('uk-UA', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} грн`
 }
 
+// Сторінка відстеження на сайті Нової Пошти. ttn з бази — лише 14 цифр (check у 0017),
+// encodeURIComponent — про всяк випадок, якщо формат колись розшириться
+export function novaPoshtaTrackingUrl(ttn: string): string {
+  return `https://novaposhta.ua/tracking/${encodeURIComponent(ttn)}`
+}
+
 export function shortOrderId(id: string): string {
   return id.slice(0, 8)
 }
