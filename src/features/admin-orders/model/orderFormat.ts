@@ -28,21 +28,9 @@ export function needsRefund(order: { status: string; liqpay_status: string | nul
   return order.status === 'cancelled' && order.liqpay_status === 'success'
 }
 
-// Часовий пояс явно: на Vercel сервер працює в UTC, і без нього дати зсунуться на 2–3 години
-const dateTimeFormat = new Intl.DateTimeFormat('uk-UA', {
-  timeZone: 'Europe/Kyiv',
-  dateStyle: 'short',
-  timeStyle: 'short',
-})
-
-export function formatDateTime(value: string): string {
-  return dateTimeFormat.format(new Date(value))
-}
-
-// numeric з PostgREST приходить числом; Number() — на випадок рядка
-export function formatMoney(value: number | string): string {
-  return `${Number(value).toLocaleString('uk-UA', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} грн`
-}
+// Загальне форматування живе в shared (ним користуються й товари); реекспорт, щоб сторінки
+// замовлень брали все з одного місця
+export { formatDateTime, formatMoney } from '@/shared/lib/format'
 
 // Сторінка відстеження на сайті Нової Пошти. ttn з бази — лише 14 цифр (check у 0017),
 // encodeURIComponent — про всяк випадок, якщо формат колись розшириться
