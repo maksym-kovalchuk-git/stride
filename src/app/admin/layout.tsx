@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
-import { createClient } from '@/shared/lib/supabase/server'
+import { requireAdmin } from '@/shared/lib/auth/requireAdmin'
 
 // Перша лінія захисту адмінки. proxy.ts пускає сюди будь-кого залогіненого, тож роль
 // перевіряємо тут, на сервері; друга лінія — RLS (is_admin() у політиках).
@@ -11,23 +11,9 @@ import { createClient } from '@/shared/lib/supabase/server'
 // Layout не перевиконується при навігації між дочірніми сторінками, тож дані на сторінках
 // однаково мають читатися під RLS, а не service-role ключем
 export default async function AdminLayout({ children }: LayoutProps<'/admin'>) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) notFound()
-
-  // Свій рядок profiles дозволяє прочитати політика "Users can view own profile"
-  const { data: profile, error } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .maybeSingle()
-
-  if (error) {
-    // Збій бази — не «немає доступу»: показуємо помилку, а не ховаємо її за 404
-    console.error('admin layout: failed to read profile role', error)
-    throw new Error('Failed to verify admin role')
-  }
-  if (profile?.role !== 'admin') notFound()
+  // Збій бази requireAdmin кидає винятком — це помилка сторінки, а не 404
+  const admin = await requireAdmin()
+  if (!admin) notFound()
 
   return (
     <div style={{ display: 'flex', gap: 24, padding: 24 }}>
