@@ -22,6 +22,8 @@ const inputSchema = z.object({
     .max(64)
     .transform((value) => value.replace(/\s+/g, ''))
     .optional(),
+  // Причина кроку назад; обов'язковість перевіряє база (reason_required), ліміт — як у базі
+  reason: z.string().trim().max(500).optional(),
 })
 
 // Коди з admin_set_order_status (0015, 0017) → текст для адміна
@@ -31,6 +33,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   invalid_status: 'Невідомий статус.',
   invalid_transition: 'Цей перехід уже неможливий: статус міг змінитися. Оновіть сторінку.',
   ttn_required: 'Введіть номер ТТН.',
+  reason_required: 'Вкажіть причину відкату.',
+  reason_too_long: 'Причина задовга (до 500 символів).',
 }
 
 // Порушення обмежень таблиці (0017) приходять не нашим кодом, а кодом Postgres.
@@ -55,11 +59,17 @@ export async function setOrderStatus(
     status: formData.get('status'),
     // Поле є лише тоді, коли серед переходів є shipped
     ttn: formData.get('ttn') ?? undefined,
+    // Поле є лише у формі відкату
+    reason: formData.get('reason') ?? undefined,
   })
   if (!parsed.success) {
+    // Задовга причина — помилка адміна, а не «некоректний запит»: кажемо, що саме не так
+    if (parsed.error.issues.some((issue) => issue.path[0] === 'reason')) {
+      return { kind: 'error', message: ERROR_MESSAGES.reason_too_long }
+    }
     return { kind: 'error', message: 'Некоректний запит.' }
   }
-  const { orderId, status, ttn } = parsed.data
+  const { orderId, status, ttn, reason } = parsed.data
 
   const supabase = await createClient()
   const { error } = await supabase.rpc('admin_set_order_status', {
@@ -67,6 +77,8 @@ export async function setOrderStatus(
     p_status: status,
     // Для інших переходів база p_ttn ігнорує; порожній рядок вона теж вважає «немає»
     p_ttn: ttn || null,
+    // Для прямих переходів причина необов'язкова; якщо є — теж потрапить у журнал
+    p_reason: reason || null,
   })
 
   if (error) {

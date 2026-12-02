@@ -12,6 +12,7 @@ import {
   statusLabel,
 } from '@/features/admin-orders/model/orderFormat'
 import { OrderStatusActions } from '@/features/admin-orders/ui/OrderStatusActions'
+import { OrderStatusRollback } from '@/features/admin-orders/ui/OrderStatusRollback'
 import { createClient } from '@/shared/lib/supabase/server'
 
 // Деталі замовлення в адмінці. Усі запити — серверним клієнтом користувача, тобто під RLS
@@ -59,6 +60,7 @@ type HistoryRow = {
   to_status: string
   changed_by: string | null
   changed_at: string
+  reason: string | null
 }
 
 type ProfileRow = { id: string; full_name: string | null }
@@ -92,7 +94,7 @@ export default async function AdminOrderDetailsPage({ params }: PageProps<'/admi
       .order('id'),
     supabase
       .from('order_status_history')
-      .select('id, from_status, to_status, changed_by, changed_at')
+      .select('id, from_status, to_status, changed_by, changed_at, reason')
       .eq('order_id', orderId)
       .order('changed_at')
       .order('id'),
@@ -198,6 +200,14 @@ export default async function AdminOrderDetailsPage({ params }: PageProps<'/admi
           orderId={order.id}
           status={order.status}
           paidByCard={order.payment_method === 'card_online' && order.liqpay_status === 'success'}
+        />
+        <OrderStatusRollback
+          // Тут key і за статусом: після відкату форма створюється заново — закрита й без старої
+          // причини, щоб вона випадково не пішла в наступний відкат. Результат видно в шапці й історії
+          key={`${order.id}:${order.status}`}
+          orderId={order.id}
+          status={order.status}
+          paymentMethod={order.payment_method}
         />
       </section>
 
@@ -324,6 +334,7 @@ export default async function AdminOrderDetailsPage({ params }: PageProps<'/admi
                 <th style={cellStyle}>Коли</th>
                 <th style={cellStyle}>Зміна</th>
                 <th style={cellStyle}>Хто</th>
+                <th style={cellStyle}>Причина</th>
               </tr>
             </thead>
             <tbody>
@@ -338,6 +349,8 @@ export default async function AdminOrderDetailsPage({ params }: PageProps<'/admi
                       ? 'Видалений користувач'
                       : (names.get(h.changed_by) ?? <code>{h.changed_by.slice(0, 8)}</code>)}
                   </td>
+                  {/* pre-wrap: переноси рядків з textarea зберігаються */}
+                  <td style={{ ...cellStyle, whiteSpace: 'pre-wrap' }}>{h.reason ?? '—'}</td>
                 </tr>
               ))}
             </tbody>
