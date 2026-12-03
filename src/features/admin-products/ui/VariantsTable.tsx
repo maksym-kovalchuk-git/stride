@@ -15,7 +15,8 @@ type Props = {
 const cell = { padding: '4px 12px', textAlign: 'left' } as const
 const num = { ...cell, textAlign: 'right' } as const
 
-// Варіанти товару для звірки складу. Зміна SKU й ціни — за ?variant=<id>, видалення — лише порожніх
+// Варіанти товару для звірки складу. Залишок і журнал — за ?stock=<id>, зміна SKU й ціни —
+// за ?variant=<id>, видалення — лише порожніх
 export function VariantsTable({ productId, variants, basePrice }: Props) {
   if (variants.length === 0) return <p>Варіантів ще немає</p>
 
@@ -58,6 +59,7 @@ export function VariantsTable({ productId, variants, basePrice }: Props) {
               <td style={cell}>
                 {/* flex усередині, а не на td: display: flex на клітинці виводить її з таблиці */}
                 <div style={{ display: 'flex', gap: 8, alignItems: 'start' }}>
+                  <Link href={`/admin/products/${productId}?stock=${variant.id}`}>Залишок</Link>
                   <Link href={`/admin/products/${productId}?variant=${variant.id}`}>Змінити</Link>
                   {/* Пари на складі — спершу списати коригуванням; база (0020) теж не дасть */}
                   {variant.stock === 0 && (

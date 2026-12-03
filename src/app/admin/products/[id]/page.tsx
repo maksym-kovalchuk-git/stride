@@ -4,10 +4,13 @@ import { z } from 'zod'
 
 import { getProductFormOptions } from '@/features/admin-products/api/getProductFormOptions'
 import { getProductVariants } from '@/features/admin-products/api/getProductVariants'
+import { getStockMovements } from '@/features/admin-products/api/getStockMovements'
 import type { ProductFormValues } from '@/features/admin-products/model/productForm'
 import { AddVariantForm } from '@/features/admin-products/ui/AddVariantForm'
+import { AdjustStockForm } from '@/features/admin-products/ui/AdjustStockForm'
 import { EditVariantForm } from '@/features/admin-products/ui/EditVariantForm'
 import { ProductForm } from '@/features/admin-products/ui/ProductForm'
+import { StockMovementsTable } from '@/features/admin-products/ui/StockMovementsTable'
 import { VariantsTable } from '@/features/admin-products/ui/VariantsTable'
 import { createClient } from '@/shared/lib/supabase/server'
 
@@ -56,9 +59,14 @@ export default async function AdminProductPage({ params, searchParams }: PagePro
 
   // ?variant=<id> відкриває форму редагування. Чужий, видалений чи кривий id — просто без форми:
   // шукаємо лише серед варіантів цього товару
-  const variantParam = (await searchParams).variant
-  const editedVariant =
-    typeof variantParam === 'string' ? variants.find((variant) => variant.id === variantParam) : undefined
+  // ?stock=<id> — так само: форма руху складу й журнал варіанта
+  const query = await searchParams
+  const findVariant = (param: string | string[] | undefined) =>
+    typeof param === 'string' ? variants.find((variant) => variant.id === param) : undefined
+  const editedVariant = findVariant(query.variant)
+  const stockVariant = findVariant(query.stock)
+  // Журнал — лише для відкритого варіанта, і id уже звірений зі списком цього товару
+  const movements = stockVariant ? await getStockMovements(stockVariant.id) : []
 
   // Значення форми — рядки; null з бази стає порожнім полем
   const initial: ProductFormValues = {
@@ -99,6 +107,21 @@ export default async function AdminProductPage({ params, searchParams }: PagePro
 
       <h2>Варіанти</h2>
       <VariantsTable productId={product.id} variants={variants} basePrice={Number(product.base_price)} />
+
+      {stockVariant && (
+        <>
+          <h3>
+            Залишок: {stockVariant.size}, {stockVariant.colorName} ({stockVariant.sku})
+          </h3>
+          {/* key: перехід ?stock=A → B — без нього лишились би поля й «Готово» від варіанта A */}
+          <AdjustStockForm key={stockVariant.id} productId={product.id} variant={stockVariant} />
+          <h4>Журнал руху</h4>
+          <StockMovementsTable movements={movements} />
+          <p>
+            <Link href={`/admin/products/${product.id}`}>Закрити</Link>
+          </p>
+        </>
+      )}
 
       {editedVariant && (
         <>
