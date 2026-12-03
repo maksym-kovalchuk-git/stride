@@ -22,34 +22,38 @@ export function VariantSelector({ product }: VariantSelectorProps) {
     () => [...new Set(variants.map((v) => v.size))].sort((a, b) => a - b),
     [variants]
   )
+  // Колір — об'єкт, тож унікальність за id (Set порівнював би посилання на об'єкти)
   const uniqueColors = useMemo(
-    () => [...new Set(variants.map((v) => v.color))],
+    () => [...new Map(variants.map((v) => [v.color.id, v.color])).values()],
     [variants]
   )
 
   const [selectedSize, setSelectedSize] = useState<number | null>(null)
-  const [selectedColor, setSelectedColor] = useState<string | null>(uniqueColors[0] ?? null)
+  // Обраний колір — за id; показуємо name
+  const [selectedColorId, setSelectedColorId] = useState<string | null>(uniqueColors[0]?.id ?? null)
 
   const selectedVariant = variants.find(
-    (v) => v.size === selectedSize && v.color === selectedColor
+    (v) => v.size === selectedSize && v.color.id === selectedColorId
   )
 
   const isSizeAvailable = (size: number) =>
-    variants.some((v) => v.size === size && (!selectedColor || v.color === selectedColor) && v.stock > 0)
+    variants.some(
+      (v) => v.size === size && (!selectedColorId || v.color.id === selectedColorId) && v.stock > 0
+    )
 
-  const isColorAvailable = (color: string) =>
-    variants.some((v) => v.color === color && v.stock > 0)
+  const isColorAvailable = (colorId: string) =>
+    variants.some((v) => v.color.id === colorId && v.stock > 0)
 
   const handleSizeClick = (size: number) => {
     // Повторний клік по вже обраному розміру — знімає вибір
     setSelectedSize((prev) => (prev === size ? null : size))
   }
 
-  const handleColorClick = (color: string) => {
+  const handleColorClick = (colorId: string) => {
     // Колір завжди має бути обраним — повторний клік нічого не знімає,
     // лише перемикання на інший колір скидає розмір
-    if (color === selectedColor) return
-    setSelectedColor(color)
+    if (colorId === selectedColorId) return
+    setSelectedColorId(colorId)
     setSelectedSize(null)
   }
 
@@ -65,7 +69,8 @@ export function VariantSelector({ product }: VariantSelectorProps) {
       brand_name: product.brand.name,
       image_url: product.images[0]?.url || '',
       size: selectedVariant.size,
-      color: selectedVariant.color,
+      // Знімок назви для показу в кошику, як і name товару. Старі кошики з 'black' показуються як були
+      color: selectedVariant.color.name,
       price: getVariantPrice(selectedVariant, product),
       stock: selectedVariant.stock,
     }
@@ -80,17 +85,33 @@ export function VariantSelector({ product }: VariantSelectorProps) {
         <div style={{ display: 'flex', gap: 8 }}>
           {uniqueColors.map((color) => (
             <button
-              key={color}
-              onClick={() => handleColorClick(color)}
-              disabled={!isColorAvailable(color)}
+              key={color.id}
+              onClick={() => handleColorClick(color.id)}
+              disabled={!isColorAvailable(color.id)}
               style={{
                 padding: '6px 12px',
-                border: selectedColor === color ? '2px solid black' : '1px solid #ccc',
-                opacity: isColorAvailable(color) ? 1 : 0.4,
-                cursor: isColorAvailable(color) ? 'pointer' : 'not-allowed',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+                border: selectedColorId === color.id ? '2px solid black' : '1px solid #ccc',
+                opacity: isColorAvailable(color.id) ? 1 : 0.4,
+                cursor: isColorAvailable(color.id) ? 'pointer' : 'not-allowed',
               }}
             >
-              {color}
+              {/* Кружечок — лише якщо в довіднику задано hex (необов'язковий, 0019) */}
+              {color.hex && (
+                <span
+                  aria-hidden
+                  style={{
+                    width: 12,
+                    height: 12,
+                    borderRadius: '50%',
+                    background: color.hex,
+                    border: '1px solid #ccc',
+                  }}
+                />
+              )}
+              {color.name}
             </button>
           ))}
         </div>

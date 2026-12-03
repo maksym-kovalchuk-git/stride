@@ -1,3 +1,4 @@
+import { getColors } from '@/entities/color/api/getColors'
 import { getProducts } from '@/entities/product/api/getProducts'
 import Link from 'next/link'
 
@@ -16,7 +17,6 @@ type CatalogPageProps = {
 }
 
 const ALL_SIZES = [36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46]
-const ALL_COLORS = ['black', 'white', 'grey', 'orange', 'red', 'brown', 'blue']
 const ALL_BRANDS = [
   { slug: 'vantera', name: 'Vantera' },
   { slug: 'nordrun', name: 'Nordrun' },
@@ -38,17 +38,20 @@ const ALL_GENDERS = [
 export default async function CatalogPage({ searchParams }: CatalogPageProps) {
   const params = await searchParams
 
-  const products = await getProducts({
-    categorySlug: params.category,
-    brandSlug: params.brand,
-    search: params.search,
-    minPrice: params.minPrice ? Number(params.minPrice) : undefined,
-    maxPrice: params.maxPrice ? Number(params.maxPrice) : undefined,
-    size: params.size ? Number(params.size) : undefined,
-    color: params.color,
-    season: params.season,
-    gender: params.gender,
-  })
+  const [products, colors] = await Promise.all([
+    getProducts({
+      categorySlug: params.category,
+      brandSlug: params.brand,
+      search: params.search,
+      minPrice: params.minPrice ? Number(params.minPrice) : undefined,
+      maxPrice: params.maxPrice ? Number(params.maxPrice) : undefined,
+      size: params.size ? Number(params.size) : undefined,
+      color: params.color,
+      season: params.season,
+      gender: params.gender,
+    }),
+    getColors(),
+  ])
 
   const buildUrl = (key: string, value: string | undefined) => {
     const sp = new URLSearchParams(params as Record<string, string>)
@@ -114,9 +117,10 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
         <h3 style={{ marginTop: 20 }}>Колір</h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <Link href={buildUrl('color', undefined)}>Всі</Link>
-          {ALL_COLORS.map((c) => (
-            <Link key={c} href={buildUrl('color', c)}>
-              {c}
+          {/* Показуємо назву, в адресу — slug: перейменування кольору не ламає посилань */}
+          {colors.map((c) => (
+            <Link key={c.id} href={buildUrl('color', c.slug)}>
+              {c.name}
             </Link>
           ))}
         </div>

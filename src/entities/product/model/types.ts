@@ -1,4 +1,6 @@
-export type Gender = 'male' | 'female' | 'kids'
+import type { Color } from '@/entities/color/model/types'
+
+export type Gender ='male' | 'female' | 'kids'
 export type Season = 'spring_summer' | 'demi_season' | 'winter' | 'all_season'
 
 export type Product = {
@@ -20,7 +22,8 @@ export type ProductVariant = {
   id: string
   product_id: string
   size: number
-  color: string
+  // Вкладений рядок colors через color_id; текстова product_variants.color вітриною не читається
+  color: Color
   sku: string
   stock: number
   price_override: number | null
