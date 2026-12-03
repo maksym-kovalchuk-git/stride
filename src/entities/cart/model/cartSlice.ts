@@ -25,6 +25,15 @@ const cartSlice = createSlice({
       const existingItem = state.items.find(item => item.variant_id === action.payload.variant_id)
       
       if (existingItem) {
+        // Кошик зберігає знімок (назва, колір, ціна, фото, залишок) на момент додавання.
+        // Повторне додавання оновлює його свіжими даними з каталогу, інакше покупець бачив би
+        // стару ціну, а при оформленні — іншу. Гроші це не зачіпає: create_order бере ціну з бази.
+        // Кількість — своя; isAddable перевіряємо вже за свіжим stock
+        Object.assign(existingItem, { ...action.payload, quantity: existingItem.quantity })
+        // Залишок міг зменшитись: не показувати в кошику більше, ніж можна купити.
+        // stock тут ≥ 1 — розпроданий варіант на сторінці товару не додати (кнопка в VariantSelector
+        // вимкнена при stock = 0). Якщо це правило колись зміниться — тут потрібен Math.max(…, 1)
+        existingItem.quantity = Math.min(existingItem.quantity, existingItem.stock)
         if (isAddable(existingItem)) {
           existingItem.quantity += 1
         }
