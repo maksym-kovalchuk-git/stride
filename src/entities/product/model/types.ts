@@ -22,7 +22,7 @@ export type ProductVariant = {
   id: string
   product_id: string
   size: number
-  // Вкладений рядок colors через color_id; текстова product_variants.color вітриною не читається
+  // Вкладений рядок colors через color_id
   color: Color
   sku: string
   stock: number

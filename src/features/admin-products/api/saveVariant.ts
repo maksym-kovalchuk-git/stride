@@ -44,21 +44,11 @@ export async function createVariant(_prev: VariantActionState, formData: FormDat
     return { kind: 'error', message: parsed.error.issues[0]?.message ?? 'Некоректні дані.' }
   }
   const { productId, size, colorId, sku, priceOverride } = parsed.data
-  const { supabase } = admin
-
-  // Текстова color лишається, поки каталог і кошик її читають (0019): пишемо назву з довідника,
-  // щоб вона не розійшлася з color_id
-  const colorResult = await supabase.from('colors').select('name').eq('id', colorId).maybeSingle()
-  if (colorResult.error) {
-    console.error('createVariant: failed to read color', colorResult.error)
-    return { kind: 'error', message: 'Не вдалося створити варіант. Спробуйте ще раз.' }
-  }
-  if (!colorResult.data) return { kind: 'error', message: 'Товар або колір не знайдено.' }
-
-  const { error } = await supabase.from('product_variants').insert({
+  // Колір — лише color_id (текстову color прибрано в 0022). Неіснуючий colorId перевіряє
+  // зовнішній ключ: 23503 → «Товар або колір не знайдено»
+  const { error } = await admin.supabase.from('product_variants').insert({
     product_id: productId,
     size,
-    color: (colorResult.data as { name: string }).name,
     color_id: colorId,
     sku,
     price_override: priceOverride,
