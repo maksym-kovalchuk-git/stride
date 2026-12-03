@@ -1,5 +1,5 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
-import type { CartItem } from './types'
+import type { CartItem, FreshCartVariant } from './types'
 import { MAX_QUANTITY } from '@/shared/config/cart'
 
 export type CartState = {
@@ -34,6 +34,8 @@ const cartSlice = createSlice({
         // stock тут ≥ 1 — розпроданий варіант на сторінці товару не додати (кнопка в VariantSelector
         // вимкнена при stock = 0). Якщо це правило колись зміниться — тут потрібен Math.max(…, 1)
         existingItem.quantity = Math.min(existingItem.quantity, existingItem.stock)
+        // Варіант знову можна купити — позначка зі звірки вже неактуальна
+        existingItem.unavailable = false
         if (isAddable(existingItem)) {
           existingItem.quantity += 1
         }
@@ -68,8 +70,31 @@ const cartSlice = createSlice({
     hydrateCart: (state, action: PayloadAction<CartItem[]>) => {
       state.items = action.payload
     },
+
+    // Звірка з базою (useCartSync): оновлює знімок, як addItem, і обрізає кількість до залишку.
+    // Варіант, якого немає у відповіді або зі stock = 0, лишається в кошику з unavailable —
+    // покупець має побачити, що зникло, а не втратити позицію мовчки
+    syncCart: (state, action: PayloadAction<FreshCartVariant[]>) => {
+      const byId = new Map(action.payload.map((variant) => [variant.variant_id, variant]))
+      for (const item of state.items) {
+        const variant = byId.get(item.variant_id)
+        if (!variant) {
+          item.unavailable = true
+          continue
+        }
+        Object.assign(item, variant)
+        if (variant.stock === 0) {
+          // Кількість не обнуляємо: позиція лише приглушена, покупець видалить її сам
+          item.unavailable = true
+          continue
+        }
+        item.unavailable = false
+        item.quantity = Math.min(item.quantity, variant.stock)
+      }
+    },
   },
 })
 
-export const { addItem, increaseQuantity, decreaseQuantity, removeItem, clearCart, hydrateCart } = cartSlice.actions
+export const { addItem, increaseQuantity, decreaseQuantity, removeItem, clearCart, hydrateCart, syncCart } =
+  cartSlice.actions
 export default cartSlice.reducer

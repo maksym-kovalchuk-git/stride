@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useDispatch, useSelector } from 'react-redux'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 
@@ -11,6 +12,8 @@ import { schema } from '../model/schema'
 import { getOrderErrorMessage, DEFAULT_ORDER_ERROR } from '../model/orderErrors'
 import { requestPayment } from '../model/requestPayment'
 import { clearCart, selectCartItems } from '@/entities/cart/model/cartSlice'
+import { useCartSync } from '@/entities/cart/model/useCartSync'
+import { CartSyncMessages } from '@/entities/cart/ui/CartSyncMessages'
 import { randomUUID } from '@/shared/lib/randomUUID'
 
 import { CityAutocomplete } from './CityAutocomplete'
@@ -27,6 +30,8 @@ export function DeliveryForm() {
   const items = useSelector(selectCartItems)
   const dispatch = useDispatch()
   const router = useRouter()
+  // Між кошиком і оплатою могло минути чимало часу — звіряємо ще раз
+  const { syncing, messages, hasUnavailable } = useCartSync()
 
   // Один ключ на спробу оформлення: створюється один раз при монтуванні,
   // змінюється лише після 400/409 (див. onSubmit)
@@ -116,6 +121,8 @@ export function DeliveryForm() {
       toast.error('Кошик порожній')
       return
     }
+    // Кнопка в цих станах вимкнена; перевірка — на випадок відправки форми Enter-ом
+    if (syncing || hasUnavailable) return
 
     let res: Response
     try {
@@ -165,6 +172,12 @@ export function DeliveryForm() {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
+      <CartSyncMessages messages={messages} />
+      {hasUnavailable && (
+        <p style={{ color: '#c00' }}>
+          У кошику є товари, яких немає в наявності. <Link href="/cart">Повернутися в кошик</Link>
+        </p>
+      )}
       <input
         {...register('firstName')}
         placeholder="Name"
@@ -198,8 +211,14 @@ export function DeliveryForm() {
       <input type="radio" value="card_online" {...register('paymentMethod')} /> Card Online
       <input type="radio" value="after_delivery" {...register('paymentMethod')} /> After Delivery
       {errors.paymentMethod && <span>{errors.paymentMethod.message}</span>}
-      <button type="submit" disabled={isSubmitting || isRedirecting}>
-        {isRedirecting ? 'Переходимо до оплати…' : isSubmitting ? 'Оформлюємо…' : 'Оформити замовлення'}
+      <button type="submit" disabled={isSubmitting || isRedirecting || syncing || hasUnavailable}>
+        {isRedirecting
+          ? 'Переходимо до оплати…'
+          : isSubmitting
+            ? 'Оформлюємо…'
+            : syncing
+              ? 'Перевіряємо ціни й наявність…'
+              : 'Оформити замовлення'}
       </button>
     </form>
   )
