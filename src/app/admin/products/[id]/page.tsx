@@ -3,12 +3,14 @@ import { notFound } from 'next/navigation'
 import { z } from 'zod'
 
 import { getProductFormOptions } from '@/features/admin-products/api/getProductFormOptions'
+import { getProductVariants } from '@/features/admin-products/api/getProductVariants'
 import type { ProductFormValues } from '@/features/admin-products/model/productForm'
 import { ProductForm } from '@/features/admin-products/ui/ProductForm'
+import { VariantsTable } from '@/features/admin-products/ui/VariantsTable'
 import { createClient } from '@/shared/lib/supabase/server'
 
 // Редагування товару. Читання серверним клієнтом під RLS: адмін бачить і приховані товари
-// ("Admins can manage products"). Варіанти й залишки — наступна частина цієї сторінки
+// ("Admins can manage products"). Під формою — варіанти з резервом; їх редагування — наступний крок
 
 type ProductRow = {
   id: string
@@ -22,7 +24,6 @@ type ProductRow = {
   season: string | null
   gender: string | null
   is_active: boolean | null
-  product_variants: { stock: number }[]
 }
 
 export default async function AdminProductPage({ params }: PageProps<'/admin/products/[id]'>) {
@@ -33,16 +34,15 @@ export default async function AdminProductPage({ params }: PageProps<'/admin/pro
   if (!parsedId.success) notFound()
 
   const supabase = await createClient()
-  const [productResult, options] = await Promise.all([
+  const [productResult, options, variants] = await Promise.all([
     supabase
       .from('products')
-      .select(
-        'id, name, slug, description, base_price, brand_id, category_id, material, season, gender, is_active, ' +
-          'product_variants(stock)',
-      )
+      .select('id, name, slug, description, base_price, brand_id, category_id, material, season, gender, is_active')
       .eq('id', parsedId.data)
       .maybeSingle(),
     getProductFormOptions(),
+    // Неіснуючий товар дасть порожній список, а 404 нижче вирішує запит товару
+    getProductVariants(parsedId.data),
   ])
 
   if (productResult.error) {
@@ -84,10 +84,13 @@ export default async function AdminProductPage({ params }: PageProps<'/admin/pro
         // поля й повідомлення від товару A
         key={product.id}
         initial={initial}
-        hasStock={(product.product_variants ?? []).some((variant) => variant.stock > 0)}
+        hasStock={variants.some((variant) => variant.stock > 0)}
         brands={options.brands}
         categories={options.categories}
       />
+
+      <h2>Варіанти</h2>
+      <VariantsTable variants={variants} basePrice={Number(product.base_price)} />
     </div>
   )
 }
