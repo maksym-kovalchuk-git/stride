@@ -5,12 +5,14 @@ import { z } from 'zod'
 import { getProductFormOptions } from '@/features/admin-products/api/getProductFormOptions'
 import { getProductVariants } from '@/features/admin-products/api/getProductVariants'
 import type { ProductFormValues } from '@/features/admin-products/model/productForm'
+import { AddVariantForm } from '@/features/admin-products/ui/AddVariantForm'
+import { EditVariantForm } from '@/features/admin-products/ui/EditVariantForm'
 import { ProductForm } from '@/features/admin-products/ui/ProductForm'
 import { VariantsTable } from '@/features/admin-products/ui/VariantsTable'
 import { createClient } from '@/shared/lib/supabase/server'
 
 // Редагування товару. Читання серверним клієнтом під RLS: адмін бачить і приховані товари
-// ("Admins can manage products"). Під формою — варіанти з резервом; їх редагування — наступний крок
+// ("Admins can manage products"). Під формою — варіанти з резервом, їх додавання, зміна й видалення
 
 type ProductRow = {
   id: string
@@ -26,7 +28,7 @@ type ProductRow = {
   is_active: boolean | null
 }
 
-export default async function AdminProductPage({ params }: PageProps<'/admin/products/[id]'>) {
+export default async function AdminProductPage({ params, searchParams }: PageProps<'/admin/products/[id]'>) {
   const { id } = await params
   // Не uuid → 404: інакше Postgres кине помилку типу, і адмін побачить 500.
   // guid(), а не uuid(): засіяні вручну id товарів не відповідають RFC-версії, але Postgres їх приймає
@@ -51,6 +53,12 @@ export default async function AdminProductPage({ params }: PageProps<'/admin/pro
   }
   const product = productResult.data as ProductRow | null
   if (!product) notFound()
+
+  // ?variant=<id> відкриває форму редагування. Чужий, видалений чи кривий id — просто без форми:
+  // шукаємо лише серед варіантів цього товару
+  const variantParam = (await searchParams).variant
+  const editedVariant =
+    typeof variantParam === 'string' ? variants.find((variant) => variant.id === variantParam) : undefined
 
   // Значення форми — рядки; null з бази стає порожнім полем
   const initial: ProductFormValues = {
@@ -90,7 +98,18 @@ export default async function AdminProductPage({ params }: PageProps<'/admin/pro
       />
 
       <h2>Варіанти</h2>
-      <VariantsTable variants={variants} basePrice={Number(product.base_price)} />
+      <VariantsTable productId={product.id} variants={variants} basePrice={Number(product.base_price)} />
+
+      {editedVariant && (
+        <>
+          <h3>Змінити варіант</h3>
+          {/* key: перехід ?variant=A → B — та сама сторінка; без key лишились би поля варіанта A */}
+          <EditVariantForm key={editedVariant.id} productId={product.id} variant={editedVariant} />
+        </>
+      )}
+
+      <h3>Новий варіант</h3>
+      <AddVariantForm productId={product.id} colors={options.colors} />
     </div>
   )
 }

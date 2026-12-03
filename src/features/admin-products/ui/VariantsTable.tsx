@@ -1,8 +1,12 @@
+import Link from 'next/link'
+
 import { formatMoney } from '@/shared/lib/format'
 
 import type { AdminVariant } from '../api/getProductVariants'
+import { DeleteVariantButton } from './DeleteVariantButton'
 
 type Props = {
+  productId: string
   variants: AdminVariant[]
   basePrice: number
 }
@@ -11,8 +15,8 @@ type Props = {
 const cell = { padding: '4px 12px', textAlign: 'left' } as const
 const num = { ...cell, textAlign: 'right' } as const
 
-// Варіанти товару для звірки складу. Поки лише перегляд; зміна залишків — наступним кроком
-export function VariantsTable({ variants, basePrice }: Props) {
+// Варіанти товару для звірки складу. Зміна SKU й ціни — за ?variant=<id>, видалення — лише порожніх
+export function VariantsTable({ productId, variants, basePrice }: Props) {
   if (variants.length === 0) return <p>Варіантів ще немає</p>
 
   // Розмір, потім колір. У JS: сортувати запит за колонкою вбудованої таблиці colors незручно
@@ -31,6 +35,7 @@ export function VariantsTable({ variants, basePrice }: Props) {
           <th style={num}>У продажу</th>
           <th style={num}>Зарезервовано</th>
           <th style={num}>Має бути на полиці</th>
+          <th style={cell} />
         </tr>
       </thead>
       <tbody>
@@ -50,6 +55,20 @@ export function VariantsTable({ variants, basePrice }: Props) {
               <td style={num}>{variant.reserved}</td>
               {/* Це число звіряють з полицею при перерахунку */}
               <td style={num}>{variant.stock + variant.reserved}</td>
+              <td style={cell}>
+                {/* flex усередині, а не на td: display: flex на клітинці виводить її з таблиці */}
+                <div style={{ display: 'flex', gap: 8, alignItems: 'start' }}>
+                  <Link href={`/admin/products/${productId}?variant=${variant.id}`}>Змінити</Link>
+                  {/* Пари на складі — спершу списати коригуванням; база (0020) теж не дасть */}
+                  {variant.stock === 0 && (
+                    <DeleteVariantButton
+                      productId={productId}
+                      variantId={variant.id}
+                      label={`${variant.size} ${variant.colorName} (${variant.sku})`}
+                    />
+                  )}
+                </div>
+              </td>
             </tr>
           )
         })}
