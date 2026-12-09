@@ -3,11 +3,13 @@ import { notFound } from 'next/navigation'
 import { z } from 'zod'
 
 import { getProductFormOptions } from '@/features/admin-products/api/getProductFormOptions'
+import { getProductImages } from '@/features/admin-products/api/getProductImages'
 import { getProductVariants } from '@/features/admin-products/api/getProductVariants'
 import { getStockMovements } from '@/features/admin-products/api/getStockMovements'
 import type { ProductFormValues } from '@/features/admin-products/model/productForm'
 import { AddVariantForm } from '@/features/admin-products/ui/AddVariantForm'
 import { AdjustStockForm } from '@/features/admin-products/ui/AdjustStockForm'
+import { ColorImagesManager } from '@/features/admin-products/ui/ColorImagesManager'
 import { EditVariantForm } from '@/features/admin-products/ui/EditVariantForm'
 import { ProductForm } from '@/features/admin-products/ui/ProductForm'
 import { StockMovementsTable } from '@/features/admin-products/ui/StockMovementsTable'
@@ -39,7 +41,7 @@ export default async function AdminProductPage({ params, searchParams }: PagePro
   if (!parsedId.success) notFound()
 
   const supabase = await createClient()
-  const [productResult, options, variants] = await Promise.all([
+  const [productResult, options, variants, images] = await Promise.all([
     supabase
       .from('products')
       .select('id, name, slug, description, base_price, brand_id, category_id, material, season, gender, is_active')
@@ -48,6 +50,7 @@ export default async function AdminProductPage({ params, searchParams }: PagePro
     getProductFormOptions(),
     // Неіснуючий товар дасть порожній список, а 404 нижче вирішує запит товару
     getProductVariants(parsedId.data),
+    getProductImages(parsedId.data),
   ])
 
   if (productResult.error) {
@@ -67,6 +70,20 @@ export default async function AdminProductPage({ params, searchParams }: PagePro
   const stockVariant = findVariant(query.stock)
   // Журнал — лише для відкритого варіанта, і id уже звірений зі списком цього товару
   const movements = stockVariant ? await getStockMovements(stockVariant.id) : []
+
+  // Блоки фото — за кольорами варіантів. Плюс кольори, у яких фото лишились, а варіантів уже немає
+  // (видалили останній): інакше ці фото не було б як прибрати. Назви — з довідника кольорів
+  const variantColorIds = new Set(variants.map((variant) => variant.colorId))
+  const colorNames = new Map(options.colors.map((color) => [color.id, color.name]))
+  const imageColorIds = [...new Set([...variantColorIds, ...images.map((image) => image.colorId)])]
+  const colorBlocks = imageColorIds
+    .map((colorId) => ({
+      colorId,
+      colorName: colorNames.get(colorId) ?? colorId.slice(0, 8),
+      hasVariants: variantColorIds.has(colorId),
+      images: images.filter((image) => image.colorId === colorId),
+    }))
+    .sort((a, b) => a.colorName.localeCompare(b.colorName, 'uk'))
 
   // Значення форми — рядки; null з бази стає порожнім полем
   const initial: ProductFormValues = {
@@ -133,6 +150,23 @@ export default async function AdminProductPage({ params, searchParams }: PagePro
 
       <h3>Новий варіант</h3>
       <AddVariantForm productId={product.id} colors={options.colors} />
+
+      <h2>Фото</h2>
+      {colorBlocks.length === 0 ? (
+        <p>Фото додаються до кольору: спершу створіть варіант.</p>
+      ) : (
+        colorBlocks.map((block) => (
+          <ColorImagesManager
+            // key за кольором: інакше стан блоку (помилки, прогрес) переїхав би на інший колір
+            key={block.colorId}
+            productId={product.id}
+            colorId={block.colorId}
+            colorName={block.colorName}
+            images={block.images}
+            hasVariants={block.hasVariants}
+          />
+        ))
+      )}
     </div>
   )
 }

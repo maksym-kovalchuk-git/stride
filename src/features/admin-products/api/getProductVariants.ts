@@ -10,6 +10,8 @@ export const RESERVING_STATUSES = ['pending', 'paid', 'processing'] as const
 export type AdminVariant = {
   id: string
   size: number
+  // За colorId будуються блоки фото: фото належать парі «товар + колір» (0023)
+  colorId: string
   colorName: string
   sku: string
   priceOverride: number | null
@@ -25,6 +27,7 @@ type VariantRow = {
   sku: string
   price_override: number | string | null
   stock: number
+  color_id: string
   colors: { name: string } | null
 }
 
@@ -40,7 +43,7 @@ export async function getProductVariants(productId: string): Promise<AdminVarian
 
   const variantsResult = await supabase
     .from('product_variants')
-    .select('id, size, sku, price_override, stock, colors(name)')
+    .select('id, size, sku, price_override, stock, color_id, colors(name)')
     .eq('product_id', productId)
 
   if (variantsResult.error) {
@@ -76,6 +79,7 @@ export async function getProductVariants(productId: string): Promise<AdminVarian
   return variants.map((variant) => ({
     id: variant.id,
     size: Number(variant.size),
+    colorId: variant.color_id,
     // color_id not null (0019), тож колір є завжди; ?? — лише для типу
     colorName: variant.colors?.name ?? '',
     sku: variant.sku,
