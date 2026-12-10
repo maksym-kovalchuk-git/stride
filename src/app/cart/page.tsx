@@ -38,7 +38,12 @@ export default function CartPage() {
               {items.map((item) => (
                 <div key={item.variant_id} style={{ marginBottom: 16, opacity: item.unavailable ? 0.5 : 1 }}>
                   <p>{item.name} - {item.brand_name}</p>
-                  <img src={item.image_url} alt={item.name} style={{ width: 100, height: 100, objectFit: 'cover' }} />
+                  {/* Порожній src змусив би браузер ще раз завантажити сторінку — без фото показуємо заглушку */}
+                  {item.image_url ? (
+                    <img src={item.image_url} alt={item.name} style={{ width: 100, height: 100, objectFit: 'cover' }} />
+                  ) : (
+                    <div aria-hidden style={{ width: 100, height: 100, background: '#f2f2f2' }} />
+                  )}
                   <p>Розмір: {item.size}, Колір: {item.color}</p>
                   {item.unavailable ? (
                     <p style={{ color: '#c00', fontWeight: 600 }}>Немає в наявності</p>

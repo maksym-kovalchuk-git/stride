@@ -1,5 +1,7 @@
 import { getColors } from '@/entities/color/api/getColors'
 import { getProducts } from '@/entities/product/api/getProducts'
+import { getPreviewImage } from '@/entities/product/model/productImages'
+import { productImageUrl } from '@/shared/lib/productImageUrl'
 import Link from 'next/link'
 
 type CatalogPageProps = {
@@ -52,6 +54,8 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
     }),
     getColors(),
   ])
+  // За фільтром кольору прев'ю — фото саме цього кольору
+  const filterColorId = params.color ? colors.find((color) => color.slug === params.color)?.id : undefined
 
   const buildUrl = (key: string, value: string | undefined) => {
     const sp = new URLSearchParams(params as Record<string, string>)
@@ -191,9 +195,18 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
           {products.map((product) => (
             <Link key={product.id} href={`/product/${product.slug}`}>
               <div style={{ border: '1px solid #eee', padding: 16 }}>
-                {product.images[0] && (
-                  <img src={product.images[0].url} alt={product.name} style={{ width: '100%' }} />
-                )}
+                {(() => {
+                  const preview = getPreviewImage(product, filterColorId)
+                  return preview ? (
+                    <img
+                      src={productImageUrl(preview.storage_path, 600)}
+                      alt={product.name}
+                      style={{ width: '100%', aspectRatio: '1 / 1', objectFit: 'cover' }}
+                    />
+                  ) : (
+                    <div style={{ width: '100%', aspectRatio: '1 / 1', background: '#f2f2f2' }} />
+                  )
+                })()}
                 <h3>{product.name}</h3>
                 <p>{product.brand.name}</p>
                 <p>{product.base_price} грн</p>

@@ -1,3 +1,6 @@
+import { getColorImages } from '@/entities/product/model/productImages'
+import type { ProductImage } from '@/entities/product/model/types'
+import { productImageUrl } from '@/shared/lib/productImageUrl'
 import { createClient } from '@/shared/lib/supabase/client'
 
 import type { FreshCartVariant } from '../model/types'
@@ -7,6 +10,7 @@ type Row = {
   size: number
   stock: number
   price_override: number | null
+  color_id: string
   color: { name: string } | null
   product: {
     id: string
@@ -14,7 +18,7 @@ type Row = {
     base_price: number
     is_active: boolean | null
     brand: { name: string } | null
-    images: { url: string; position: number | null }[]
+    images: ProductImage[]
   } | null
 }
 
@@ -29,8 +33,9 @@ export async function fetchCartVariants(variantIds: string[]): Promise<FreshCart
   const { data, error } = await supabase
     .from('product_variants')
     .select(
-      'id, size, stock, price_override, color:colors(name), ' +
-        'product:products!inner(id, name, base_price, is_active, brand:brands(name), images:product_images(url, position))',
+      'id, size, stock, price_override, color_id, color:colors(name), ' +
+        'product:products!inner(id, name, base_price, is_active, brand:brands(name), ' +
+        'images:product_images(id, color_id, storage_path, position))',
     )
     .in('id', variantIds)
 
@@ -40,14 +45,14 @@ export async function fetchCartVariants(variantIds: string[]): Promise<FreshCart
     .filter((row) => row.product?.is_active === true)
     .map((row) => {
       const product = row.product!
-      // Перше фото за position: PostgREST не гарантує порядку вкладених рядків
-      const image = [...product.images].sort((a, b) => (a.position ?? 0) - (b.position ?? 0))[0]
+      // Прев'ю — перше фото кольору цього варіанта, як і при додаванні у VariantSelector
+      const image = getColorImages(product.images, row.color_id)[0]
       return {
         variant_id: row.id,
         product_id: product.id,
         name: product.name,
         brand_name: product.brand?.name ?? '',
-        image_url: image?.url ?? '',
+        image_url: image ? productImageUrl(image.storage_path, 600) : '',
         size: Number(row.size),
         color: row.color?.name ?? '',
         // Як getVariantPrice: власна ціна варіанта або базова товару

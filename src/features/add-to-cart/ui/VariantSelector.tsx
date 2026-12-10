@@ -5,16 +5,19 @@ import { useDispatch } from 'react-redux'
 
 import type { ProductWithRelations } from '@/entities/product/model/types'
 import { getVariantPrice } from '@/entities/product/model/getVariantPrice'
+import { getColorImages, getUniqueColors } from '@/entities/product/model/productImages'
+import { productImageUrl } from '@/shared/lib/productImageUrl'
 
 import { addItem } from '@/entities/cart/model/cartSlice'
 
 type VariantSelectorProps = {
   product: ProductWithRelations
+  // Обраний колір тримає батько: за ним же галерея показує фото кольору
+  selectedColorId: string | null
+  onSelectColor: (colorId: string) => void
 }
 
-
-
-export function VariantSelector({ product }: VariantSelectorProps) {
+export function VariantSelector({ product, selectedColorId, onSelectColor }: VariantSelectorProps) {
   const variants = product.variants
   const dispatch = useDispatch()
 
@@ -22,15 +25,9 @@ export function VariantSelector({ product }: VariantSelectorProps) {
     () => [...new Set(variants.map((v) => v.size))].sort((a, b) => a - b),
     [variants]
   )
-  // Колір — об'єкт, тож унікальність за id (Set порівнював би посилання на об'єкти)
-  const uniqueColors = useMemo(
-    () => [...new Map(variants.map((v) => [v.color.id, v.color])).values()],
-    [variants]
-  )
+  const uniqueColors = useMemo(() => getUniqueColors(variants), [variants])
 
   const [selectedSize, setSelectedSize] = useState<number | null>(null)
-  // Обраний колір — за id; показуємо name
-  const [selectedColorId, setSelectedColorId] = useState<string | null>(uniqueColors[0]?.id ?? null)
 
   const selectedVariant = variants.find(
     (v) => v.size === selectedSize && v.color.id === selectedColorId
@@ -53,21 +50,22 @@ export function VariantSelector({ product }: VariantSelectorProps) {
     // Колір завжди має бути обраним — повторний клік нічого не знімає,
     // лише перемикання на інший колір скидає розмір
     if (colorId === selectedColorId) return
-    setSelectedColorId(colorId)
+    onSelectColor(colorId)
     setSelectedSize(null)
   }
 
-  
-
   const handleAddToCart = () => {
     if (!selectedVariant) return
+
+    // Прев'ю в кошику — перше фото кольору цього варіанта; немає фото — порожній рядок, кошик покаже заглушку
+    const preview = getColorImages(product.images, selectedVariant.color.id)[0]
 
     const cartItem = {
       variant_id: selectedVariant.id,
       product_id: product.id,
       name: product.name,
       brand_name: product.brand.name,
-      image_url: product.images[0]?.url || '',
+      image_url: preview ? productImageUrl(preview.storage_path, 600) : '',
       size: selectedVariant.size,
       // Знімок назви для показу в кошику, як і name товару. Старі кошики з 'black' показуються як були
       color: selectedVariant.color.name,

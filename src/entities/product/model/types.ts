@@ -29,11 +29,12 @@ export type ProductVariant = {
   price_override: number | null
 }
 
+// Фото прив'язане до кольору товару (0023). Адреса файлу — productImageUrl(storage_path, розмір)
 export type ProductImage = {
   id: string
-  product_id: string
-  variant_id: string | null
-  url: string
+  color_id: string
+  storage_path: string
+  // 0..7 у межах кольору
   position: number
 }
 
