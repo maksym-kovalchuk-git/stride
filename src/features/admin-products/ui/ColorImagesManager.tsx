@@ -6,10 +6,11 @@ import { productImageUrl } from '@/shared/lib/productImageUrl'
 
 import { deleteProductImage, reorderProductImages, uploadProductImage } from '../api/productImageActions'
 import type { AdminProductImage } from '../api/getProductImages'
+import { downscaleImage } from '../lib/downscaleImage'
 import {
   ACCEPTED_IMAGE_TYPES,
-  MAX_IMAGE_FILE_BYTES,
   MAX_IMAGES_PER_COLOR,
+  MAX_ORIGINAL_FILE_BYTES,
   type ImageActionResult,
 } from '../model/productImages'
 
@@ -90,15 +91,27 @@ export function ColorImagesManager({ productId, colorId, colorName, images, hasV
         failed.push(`${file.name} — підтримуються JPEG, PNG і WebP`)
         continue
       }
-      if (file.size > MAX_IMAGE_FILE_BYTES) {
-        failed.push(`${file.name} — файл завеликий (до 4 МБ)`)
+      if (file.size > MAX_ORIGINAL_FILE_BYTES) {
+        failed.push(`${file.name} — файл завеликий (до 25 МБ)`)
+        continue
+      }
+
+      // Зменшуємо в браузері, щоб запит уклався в ліміт; WebP 600/1600 однаково робить сервер
+      let upload: File
+      try {
+        const blob = await downscaleImage(file)
+        upload = new File([blob], file.name.replace(/\.\w+$/, '.jpg'), { type: 'image/jpeg' })
+      } catch (caught) {
+        // Пошкоджений файл або формат, який браузер не декодує
+        console.error('ColorImagesManager: downscale failed', caught)
+        failed.push(`${file.name} — не вдалося прочитати зображення`)
         continue
       }
 
       const formData = new FormData()
       formData.set('productId', productId)
       formData.set('colorId', colorId)
-      formData.set('file', file)
+      formData.set('file', upload)
       try {
         const result = await uploadProductImage(formData)
         if (result.kind === 'error') failed.push(`${file.name} — ${result.message}`)
@@ -173,7 +186,7 @@ export function ColorImagesManager({ productId, colorId, colorName, images, hasV
 
       {hasVariants && (
         <label style={{ display: 'inline-flex', flexDirection: 'column', gap: 4 }}>
-          Додати фото (JPEG, PNG, WebP, до 4 МБ)
+          Додати фото (JPEG, PNG, WebP, до 25 МБ — фото буде зменшено автоматично)
           <input
             type="file"
             multiple
