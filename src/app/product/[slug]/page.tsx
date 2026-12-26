@@ -1,20 +1,9 @@
 import { notFound } from 'next/navigation'
 import ReactMarkdown from 'react-markdown'
 import { getProductBySlug } from '@/entities/product/api/getProductBySlug'
-import { VariantSelector } from '@/features/add-to-cart/ui/VariantSelector'
+import { GENDER_LABELS, SEASON_LABELS } from '@/entities/product/model/attributes'
 
-const SEASON_LABELS: Record<string, string> = {
-  spring_summer: 'Весна-літо',
-  demi_season: 'Демісезон',
-  winter: 'Зима',
-  all_season: '4 сезони',
-}
-
-const GENDER_LABELS: Record<string, string> = {
-  male: 'Чоловіча',
-  female: 'Жіноча',
-  kids: 'Дитяча',
-}
+import { ProductView } from './ProductView'
 
 type ProductPageProps = {
   params: Promise<{ slug: string }>
@@ -29,26 +18,18 @@ export default async function ProductPage({ params }: ProductPageProps) {
   }
 
   return (
-    <div style={{ padding: 40, display: 'flex', gap: 40 }}>
-      <div style={{ flex: 1 }}>
-        {product.images[0] && (
-          <img
-            src={product.images[0].url}
-            alt={product.name}
-            style={{ width: '100%' }}
-          />
-        )}
-      </div>
-
-      <div style={{ flex: 1 }}>
-        <p style={{ color: '#666' }}>{product.brand.name}</p>
-        <h1>{product.name}</h1>
-        <p style={{ fontSize: 20, fontWeight: 600, marginBottom: 16 }}>
-          {product.base_price} грн
-        </p>
-
-        <VariantSelector product={product} />
-
+    <ProductView
+      product={product}
+      header={
+        <>
+          <p style={{ color: '#666' }}>{product.brand.name}</p>
+          <h1>{product.name}</h1>
+          <p style={{ fontSize: 20, fontWeight: 600, marginBottom: 16 }}>
+            {product.base_price} грн
+          </p>
+        </>
+      }
+    >
         {/* Таблиця характеристик */}
         <table style={{ width: '100%', marginTop: 24, borderCollapse: 'collapse' }}>
           <tbody>
@@ -87,7 +68,6 @@ export default async function ProductPage({ params }: ProductPageProps) {
             <ReactMarkdown>{product.description}</ReactMarkdown>
           </div>
         )}
-      </div>
-    </div>
+    </ProductView>
   )
 }

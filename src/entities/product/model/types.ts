@@ -1,4 +1,6 @@
-export type Gender = 'male' | 'female' | 'kids'
+import type { Color } from '@/entities/color/model/types'
+
+export type Gender = 'male' | 'female' | 'unisex' | 'kids'
 export type Season = 'spring_summer' | 'demi_season' | 'winter' | 'all_season'
 
 export type Product = {
@@ -20,17 +22,19 @@ export type ProductVariant = {
   id: string
   product_id: string
   size: number
-  color: string
+  // Вкладений рядок colors через color_id
+  color: Color
   sku: string
   stock: number
   price_override: number | null
 }
 
+// Фото прив'язане до кольору товару (0023). Адреса файлу — productImageUrl(storage_path, розмір)
 export type ProductImage = {
   id: string
-  product_id: string
-  variant_id: string | null
-  url: string
+  color_id: string
+  storage_path: string
+  // 0..7 у межах кольору
   position: number
 }
 

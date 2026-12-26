@@ -1,4 +1,8 @@
+import { getColors } from '@/entities/color/api/getColors'
 import { getProducts } from '@/entities/product/api/getProducts'
+import { GENDER_LABELS, PRODUCT_GENDERS, PRODUCT_SEASONS, SEASON_LABELS } from '@/entities/product/model/attributes'
+import { getPreviewImage } from '@/entities/product/model/productImages'
+import { productImageUrl } from '@/shared/lib/productImageUrl'
 import Link from 'next/link'
 
 type CatalogPageProps = {
@@ -16,39 +20,32 @@ type CatalogPageProps = {
 }
 
 const ALL_SIZES = [36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46]
-const ALL_COLORS = ['black', 'white', 'grey', 'orange', 'red', 'brown', 'blue']
 const ALL_BRANDS = [
   { slug: 'vantera', name: 'Vantera' },
   { slug: 'nordrun', name: 'Nordrun' },
   { slug: 'kaelo', name: 'Kaelo' },
   { slug: 'stratos', name: 'Stratos' },
 ]
-const ALL_SEASONS = [
-  { value: 'spring_summer', label: 'Весна-літо' },
-  { value: 'demi_season', label: 'Демісезон' },
-  { value: 'winter', label: 'Зима' },
-  { value: 'all_season', label: '4 сезони' },
-]
-const ALL_GENDERS = [
-  { value: 'male', label: 'Чоловіча' },
-  { value: 'female', label: 'Жіноча' },
-  { value: 'kids', label: 'Дитяча' },
-]
 
 export default async function CatalogPage({ searchParams }: CatalogPageProps) {
   const params = await searchParams
 
-  const products = await getProducts({
-    categorySlug: params.category,
-    brandSlug: params.brand,
-    search: params.search,
-    minPrice: params.minPrice ? Number(params.minPrice) : undefined,
-    maxPrice: params.maxPrice ? Number(params.maxPrice) : undefined,
-    size: params.size ? Number(params.size) : undefined,
-    color: params.color,
-    season: params.season,
-    gender: params.gender,
-  })
+  const [products, colors] = await Promise.all([
+    getProducts({
+      categorySlug: params.category,
+      brandSlug: params.brand,
+      search: params.search,
+      minPrice: params.minPrice ? Number(params.minPrice) : undefined,
+      maxPrice: params.maxPrice ? Number(params.maxPrice) : undefined,
+      size: params.size ? Number(params.size) : undefined,
+      color: params.color,
+      season: params.season,
+      gender: params.gender,
+    }),
+    getColors(),
+  ])
+  // За фільтром кольору прев'ю — фото саме цього кольору
+  const filterColorId = params.color ? colors.find((color) => color.slug === params.color)?.id : undefined
 
   const buildUrl = (key: string, value: string | undefined) => {
     const sp = new URLSearchParams(params as Record<string, string>)
@@ -84,9 +81,9 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
         <h3 style={{ marginTop: 20 }}>Стать</h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <Link href={buildUrl('gender', undefined)}>Всі</Link>
-          {ALL_GENDERS.map((g) => (
-            <Link key={g.value} href={buildUrl('gender', g.value)}>
-              {g.label}
+          {PRODUCT_GENDERS.map((gender) => (
+            <Link key={gender} href={buildUrl('gender', gender)}>
+              {GENDER_LABELS[gender]}
             </Link>
           ))}
         </div>
@@ -104,9 +101,9 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
         <h3 style={{ marginTop: 20 }}>Сезон</h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <Link href={buildUrl('season', undefined)}>Всі</Link>
-          {ALL_SEASONS.map((s) => (
-            <Link key={s.value} href={buildUrl('season', s.value)}>
-              {s.label}
+          {PRODUCT_SEASONS.map((season) => (
+            <Link key={season} href={buildUrl('season', season)}>
+              {SEASON_LABELS[season]}
             </Link>
           ))}
         </div>
@@ -114,9 +111,10 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
         <h3 style={{ marginTop: 20 }}>Колір</h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <Link href={buildUrl('color', undefined)}>Всі</Link>
-          {ALL_COLORS.map((c) => (
-            <Link key={c} href={buildUrl('color', c)}>
-              {c}
+          {/* Показуємо назву, в адресу — slug: перейменування кольору не ламає посилань */}
+          {colors.map((c) => (
+            <Link key={c.id} href={buildUrl('color', c.slug)}>
+              {c.name}
             </Link>
           ))}
         </div>
@@ -187,9 +185,18 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
           {products.map((product) => (
             <Link key={product.id} href={`/product/${product.slug}`}>
               <div style={{ border: '1px solid #eee', padding: 16 }}>
-                {product.images[0] && (
-                  <img src={product.images[0].url} alt={product.name} style={{ width: '100%' }} />
-                )}
+                {(() => {
+                  const preview = getPreviewImage(product, filterColorId)
+                  return preview ? (
+                    <img
+                      src={productImageUrl(preview.storage_path, 600)}
+                      alt={product.name}
+                      style={{ width: '100%', aspectRatio: '1 / 1', objectFit: 'cover' }}
+                    />
+                  ) : (
+                    <div style={{ width: '100%', aspectRatio: '1 / 1', background: '#f2f2f2' }} />
+                  )
+                })()}
                 <h3>{product.name}</h3>
                 <p>{product.brand.name}</p>
                 <p>{product.base_price} грн</p>

@@ -9,4 +9,10 @@ export type CartItem = {
   price: number
   stock: number
   product_id: string
+  // Звірка з базою не знайшла варіант (видалений, товар приховано) або stock = 0.
+  // Позицію не видаляємо мовчки: покупець має побачити, що зникло
+  unavailable?: boolean
 }
+
+// Свіжий знімок варіанта з бази — ті самі поля, що addItem кладе в кошик
+export type FreshCartVariant = Omit<CartItem, 'quantity' | 'unavailable'>

@@ -48,8 +48,9 @@ type ItemRow = {
   // variant_id nullable у схемі (0001), тож і вкладений рядок може бути null
   product_variants: {
     size: number
-    color: string
     sku: string
+    // Колір з довідника через color_id (not null з 0019)
+    colors: { name: string } | null
     products: { name: string } | null
   } | null
 }
@@ -89,7 +90,7 @@ export default async function AdminOrderDetailsPage({ params }: PageProps<'/admi
       .maybeSingle(),
     supabase
       .from('order_items')
-      .select('id, quantity, price_at_purchase, product_variants(size, color, sku, products(name))')
+      .select('id, quantity, price_at_purchase, product_variants(size, sku, colors(name), products(name))')
       .eq('order_id', orderId)
       .order('id'),
     supabase
@@ -294,7 +295,7 @@ export default async function AdminOrderDetailsPage({ params }: PageProps<'/admi
                   <tr key={item.id} style={{ borderTop: '1px solid #eee' }}>
                     <td style={cellStyle}>{variant?.products?.name ?? '—'}</td>
                     <td style={cellStyle}>{variant?.size ?? '—'}</td>
-                    <td style={cellStyle}>{variant?.color ?? '—'}</td>
+                    <td style={cellStyle}>{variant?.colors?.name ?? '—'}</td>
                     <td style={cellStyle}>{variant ? <code>{variant.sku}</code> : '—'}</td>
                     <td style={cellStyle}>{item.quantity}</td>
                     <td style={cellStyle}>{formatMoney(item.price_at_purchase)}</td>
