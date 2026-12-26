@@ -1,5 +1,6 @@
 import { getColors } from '@/entities/color/api/getColors'
 import { getProducts } from '@/entities/product/api/getProducts'
+import { GENDER_LABELS, PRODUCT_GENDERS, PRODUCT_SEASONS, SEASON_LABELS } from '@/entities/product/model/attributes'
 import { getPreviewImage } from '@/entities/product/model/productImages'
 import { productImageUrl } from '@/shared/lib/productImageUrl'
 import Link from 'next/link'
@@ -24,17 +25,6 @@ const ALL_BRANDS = [
   { slug: 'nordrun', name: 'Nordrun' },
   { slug: 'kaelo', name: 'Kaelo' },
   { slug: 'stratos', name: 'Stratos' },
-]
-const ALL_SEASONS = [
-  { value: 'spring_summer', label: 'Весна-літо' },
-  { value: 'demi_season', label: 'Демісезон' },
-  { value: 'winter', label: 'Зима' },
-  { value: 'all_season', label: '4 сезони' },
-]
-const ALL_GENDERS = [
-  { value: 'male', label: 'Чоловіча' },
-  { value: 'female', label: 'Жіноча' },
-  { value: 'kids', label: 'Дитяча' },
 ]
 
 export default async function CatalogPage({ searchParams }: CatalogPageProps) {
@@ -91,9 +81,9 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
         <h3 style={{ marginTop: 20 }}>Стать</h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <Link href={buildUrl('gender', undefined)}>Всі</Link>
-          {ALL_GENDERS.map((g) => (
-            <Link key={g.value} href={buildUrl('gender', g.value)}>
-              {g.label}
+          {PRODUCT_GENDERS.map((gender) => (
+            <Link key={gender} href={buildUrl('gender', gender)}>
+              {GENDER_LABELS[gender]}
             </Link>
           ))}
         </div>
@@ -111,9 +101,9 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
         <h3 style={{ marginTop: 20 }}>Сезон</h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <Link href={buildUrl('season', undefined)}>Всі</Link>
-          {ALL_SEASONS.map((s) => (
-            <Link key={s.value} href={buildUrl('season', s.value)}>
-              {s.label}
+          {PRODUCT_SEASONS.map((season) => (
+            <Link key={season} href={buildUrl('season', season)}>
+              {SEASON_LABELS[season]}
             </Link>
           ))}
         </div>

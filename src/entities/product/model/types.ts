@@ -1,6 +1,6 @@
 import type { Color } from '@/entities/color/model/types'
 
-export type Gender ='male' | 'female' | 'kids'
+export type Gender = 'male' | 'female' | 'unisex' | 'kids'
 export type Season = 'spring_summer' | 'demi_season' | 'winter' | 'all_season'
 
 export type Product = {

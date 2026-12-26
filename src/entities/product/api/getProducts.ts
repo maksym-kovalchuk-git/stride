@@ -1,5 +1,6 @@
 import { createClient } from '@/shared/lib/supabase/server'
-import type { ProductWithRelations } from '../model/types'
+import { GENDER_FILTER_MATCHES } from '../model/attributes'
+import type { Gender, ProductWithRelations } from '../model/types'
 import { PRODUCT_WITH_RELATIONS_SELECT } from './productSelect'
 
 type GetProductsParams = {
@@ -40,7 +41,12 @@ export async function getProducts(params: GetProductsParams = {}): Promise<Produ
   }
 
   if (params.gender) {
-    query = query.eq('gender', params.gender)
+    // «Чоловіча»/«Жіноча» показують і унісекс. Невідоме значення з адреси — як і раніше,
+    // точний збіг, тобто порожній результат, а не весь каталог
+    const matches = Object.hasOwn(GENDER_FILTER_MATCHES, params.gender)
+      ? GENDER_FILTER_MATCHES[params.gender as Gender]
+      : [params.gender]
+    query = query.in('gender', matches)
   }
 
   const { data, error } = await query

@@ -1,21 +1,9 @@
 import { notFound } from 'next/navigation'
 import ReactMarkdown from 'react-markdown'
 import { getProductBySlug } from '@/entities/product/api/getProductBySlug'
+import { GENDER_LABELS, SEASON_LABELS } from '@/entities/product/model/attributes'
 
 import { ProductView } from './ProductView'
-
-const SEASON_LABELS: Record<string, string> = {
-  spring_summer: 'Весна-літо',
-  demi_season: 'Демісезон',
-  winter: 'Зима',
-  all_season: '4 сезони',
-}
-
-const GENDER_LABELS: Record<string, string> = {
-  male: 'Чоловіча',
-  female: 'Жіноча',
-  kids: 'Дитяча',
-}
 
 type ProductPageProps = {
   params: Promise<{ slug: string }>
