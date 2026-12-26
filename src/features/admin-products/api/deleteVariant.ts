@@ -32,7 +32,7 @@ export async function deleteVariant(_prev: VariantActionState, formData: FormDat
     if (error.code === '23503') {
       return {
         kind: 'error',
-        message: 'Варіант уже є в в замовленнях або в журналі руху.',
+        message: 'Варіант уже є в замовленнях або в журналі руху.',
       }
     }
     console.error('deleteVariant: delete failed', error)
