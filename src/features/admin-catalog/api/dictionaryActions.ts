@@ -19,10 +19,13 @@ const NO_ADMIN: DictionaryActionState = {
 }
 
 // Імена обмежень: brands_slug_key, categories_slug_key — unique з 0001;
-// colors_slug_unique, colors_name_unique — індекси з 0021 і 0019; check — 0019, 0021
+// colors_slug_unique, colors_name_unique — індекси з 0021 і 0019;
+// brands_name_unique, categories_name_unique — 0025; check — 0019, 0021
 function dbErrorMessage(error: { code: string; message: string }): string | null {
   if (error.code === '23505') {
     if (error.message.includes('colors_name_unique')) return 'Такий колір уже є.'
+    if (error.message.includes('brands_name_unique')) return 'Такий бренд уже є.'
+    if (error.message.includes('categories_name_unique')) return 'Така категорія вже є.'
     if (/(brands_slug_key|categories_slug_key|colors_slug_unique)/.test(error.message)) {
       return 'Такий slug уже використовується.'
     }
