@@ -1,4 +1,6 @@
-import { getColors } from '@/entities/color/api/getColors'
+import { getBrands } from '@/entities/brand/api/getBrands'
+import { getCategories } from '@/entities/category/api/getCategories'
+import { getFilterColors } from '@/entities/color/api/getFilterColors'
 import { getProducts } from '@/entities/product/api/getProducts'
 import { GENDER_LABELS, PRODUCT_GENDERS, PRODUCT_SEASONS, SEASON_LABELS } from '@/entities/product/model/attributes'
 import { getPreviewImage } from '@/entities/product/model/productImages'
@@ -20,17 +22,13 @@ type CatalogPageProps = {
 }
 
 const ALL_SIZES = [36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46]
-const ALL_BRANDS = [
-  { slug: 'vantera', name: 'Vantera' },
-  { slug: 'nordrun', name: 'Nordrun' },
-  { slug: 'kaelo', name: 'Kaelo' },
-  { slug: 'stratos', name: 'Stratos' },
-]
 
 export default async function CatalogPage({ searchParams }: CatalogPageProps) {
   const params = await searchParams
 
-  const [products, colors] = await Promise.all([
+  // Бренди, категорії й кольори — з бази і лише ті, що дають хоча б один товар:
+  // клік у фільтрі не веде в порожній каталог
+  const [products, brands, categories, colors] = await Promise.all([
     getProducts({
       categorySlug: params.category,
       brandSlug: params.brand,
@@ -42,7 +40,9 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
       season: params.season,
       gender: params.gender,
     }),
-    getColors(),
+    getBrands(),
+    getCategories(),
+    getFilterColors(),
   ])
   // За фільтром кольору прев'ю — фото саме цього кольору
   const filterColorId = params.color ? colors.find((color) => color.slug === params.color)?.id : undefined
@@ -63,17 +63,20 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
         <h3>Категорія</h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <Link href={buildUrl('category', undefined)}>Всі</Link>
-          <Link href={buildUrl('category', 'running')}>Для бігу</Link>
-          <Link href={buildUrl('category', 'basketball')}>Баскетбол</Link>
-          <Link href={buildUrl('category', 'casual')}>Casual</Link>
+          {/* Показуємо назву, в адресу — slug: перейменування не ламає посилань */}
+          {categories.map((category) => (
+            <Link key={category.id} href={buildUrl('category', category.slug)}>
+              {category.name}
+            </Link>
+          ))}
         </div>
 
         <h3 style={{ marginTop: 20 }}>Бренд</h3>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           <Link href={buildUrl('brand', undefined)}>Всі</Link>
-          {ALL_BRANDS.map((b) => (
-            <Link key={b.slug} href={buildUrl('brand', b.slug)}>
-              {b.name}
+          {brands.map((brand) => (
+            <Link key={brand.id} href={buildUrl('brand', brand.slug)}>
+              {brand.name}
             </Link>
           ))}
         </div>
