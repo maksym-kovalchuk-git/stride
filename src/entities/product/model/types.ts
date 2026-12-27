@@ -1,3 +1,5 @@
+import type { Brand } from '@/entities/brand/model/types'
+import type { Category } from '@/entities/category/model/types'
 import type { Color } from '@/entities/color/model/types'
 
 export type Gender = 'male' | 'female' | 'unisex' | 'kids'
@@ -36,18 +38,6 @@ export type ProductImage = {
   storage_path: string
   // 0..7 у межах кольору
   position: number
-}
-
-export type Brand = {
-  id: string
-  name: string
-  slug: string
-}
-
-export type Category = {
-  id: string
-  name: string
-  slug: string
 }
 
 export type ProductWithRelations = Product & {

@@ -10,7 +10,9 @@ import {
 } from '@/entities/product/model/attributes'
 
 import { saveProduct } from '../api/saveProduct'
-import { slugify, type ProductFormValues, type SaveProductState } from '../model/productForm'
+import { slugify } from '@/shared/lib/slug'
+
+import type { ProductFormValues, SaveProductState } from '../model/productForm'
 
 const initialState: SaveProductState = { kind: 'idle' }
 
