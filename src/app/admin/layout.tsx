@@ -21,6 +21,7 @@ export default async function AdminLayout({ children }: LayoutProps<'/admin'>) {
         <Link href="/admin/orders">Замовлення</Link>
         <Link href="/admin/products">Товари</Link>
         <Link href="/admin/catalog">Довідники</Link>
+        <Link href="/admin/logs">Журнал</Link>
       </nav>
       {/* section, а не main, тому що кореневий layout уже обгортає сторінку в <main> */}
       <section style={{ flex: 1 }}>{children}</section>

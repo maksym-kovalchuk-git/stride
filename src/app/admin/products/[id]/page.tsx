@@ -105,13 +105,15 @@ export default async function AdminProductPage({ params, searchParams }: PagePro
     <div>
       <Link href="/admin/products">← До списку</Link>
       <h1>{product.name}</h1>
-      {product.is_active === true && (
-        <p>
+      <p style={{ display: 'flex', gap: 16 }}>
+        {product.is_active === true && (
           <a href={`/product/${product.slug}`} target="_blank" rel="noopener noreferrer">
             Відкрити в каталозі
           </a>
-        </p>
-      )}
+        )}
+        {/* Лише записи самого товару; зміни варіантів і фото — окремі об'єкти журналу */}
+        <Link href={`/admin/logs?entity=products&entity_id=${product.id}`}>Історія змін</Link>
+      </p>
       <ProductForm
         // key за товаром: /admin/products/A → B — та сама сторінка, і без key форма лишила б
         // поля й повідомлення від товару A
