@@ -145,7 +145,11 @@ export default async function AdminOrderDetailsPage({ params }: PageProps<'/admi
 
   return (
     <div>
-      <Link href="/admin/orders">← До списку</Link>
+      <p style={{ display: 'flex', gap: 16 }}>
+        <Link href="/admin/orders">← До списку</Link>
+        {/* Усі зміни статусу, оплати й ТТН, зокрема від webhook і cron (0026) */}
+        <Link href={`/admin/logs?entity=orders&entity_id=${order.id}`}>Журнал</Link>
+      </p>
 
       <h1>
         Замовлення <code>{shortOrderId(order.id)}</code>
