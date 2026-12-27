@@ -1,9 +1,7 @@
 import { z } from 'zod'
 
 import { PRODUCT_GENDERS, PRODUCT_SEASONS } from '@/entities/product/model/attributes'
-
-// slug — частина адреси /product/<slug>: лише латиниця в нижньому регістрі, цифри й одинарні дефіси
-export const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+import { SLUG_FORMAT_MESSAGE, SLUG_PATTERN } from '@/shared/lib/slug'
 
 // Порожнє поле форми — null у базі, а не порожній рядок
 const optionalText = (max: number) =>
@@ -28,7 +26,7 @@ export const productFormSchema = z.object({
     .trim()
     .min(1, 'Вкажіть slug.')
     .max(120, 'Slug задовгий (до 120 символів).')
-    .regex(SLUG_PATTERN, 'Slug: лише латинські малі літери, цифри й дефіси між ними.'),
+    .regex(SLUG_PATTERN, SLUG_FORMAT_MESSAGE),
   // Опис рендериться як Markdown на сторінці товару
   description: optionalText(5000),
   // Рядком, а не z.coerce.number(): numeric(10,2) — не більше двох знаків після коми, і кому
@@ -81,22 +79,3 @@ export const EMPTY_PRODUCT_FORM: ProductFormValues = {
 // Результат серверної дії для useActionState. Тип живе тут, бо файл з 'use server'
 // може експортувати лише async-функції
 export type SaveProductState = { kind: 'idle' } | { kind: 'ok' } | { kind: 'error'; message: string }
-
-// Транслітерація за спрощеною національною системою (КМУ 2010) — лише щоб запропонувати slug;
-// адмін може його змінити
-const TRANSLIT: Record<string, string> = {
-  а: 'a', б: 'b', в: 'v', г: 'h', ґ: 'g', д: 'd', е: 'e', є: 'ie', ж: 'zh', з: 'z', и: 'y',
-  і: 'i', ї: 'i', й: 'i', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's',
-  т: 't', у: 'u', ф: 'f', х: 'kh', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'shch', ь: '', ю: 'iu',
-  я: 'ia', "'": '', '’': '', ʼ: '',
-}
-
-export function slugify(name: string): string {
-  return [...name.toLowerCase()]
-    .map((char) => TRANSLIT[char] ?? char)
-    .join('')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 120)
-    .replace(/-+$/, '')
-}
