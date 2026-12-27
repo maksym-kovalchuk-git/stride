@@ -3,7 +3,13 @@
 import { startTransition, useActionState, type SubmitEvent } from 'react'
 
 import { updateDictionaryEntry } from '../api/dictionaryActions'
-import type { DictionaryActionState, DictionaryEntry, DictionaryKind } from '../model/dictionaryForm'
+import {
+  HEX_LENGTH,
+  NAME_MAX,
+  type DictionaryActionState,
+  type DictionaryEntry,
+  type DictionaryKind,
+} from '../model/dictionaryForm'
 
 const initialState: DictionaryActionState = { kind: 'idle' }
 
@@ -43,7 +49,7 @@ export function EntryRow({ kind, entry }: { kind: DictionaryKind; entry: Diction
         name="name"
         defaultValue={entry.name}
         aria-label="Назва"
-        maxLength={kind === 'colors' ? 50 : 100}
+        maxLength={NAME_MAX[kind]}
         disabled={pending}
       />
       {kind === 'colors' && (
@@ -52,7 +58,7 @@ export function EntryRow({ kind, entry }: { kind: DictionaryKind; entry: Diction
           defaultValue={entry.hex ?? ''}
           aria-label="Hex"
           placeholder="#1a2b3c"
-          maxLength={7}
+          maxLength={HEX_LENGTH}
           size={9}
           disabled={pending}
         />

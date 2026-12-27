@@ -23,9 +23,11 @@ export type DictionaryEntry = {
 }
 
 // colors.name: check у 0019 — до 50 символів. У brands і categories обмеження в базі немає,
-// беремо із запасом для назви бренду
-const NAME_MAX: Record<DictionaryKind, number> = { brands: 100, categories: 100, colors: 50 }
-const SLUG_MAX = 60
+// беремо із запасом для назви бренду. Ті самі числа — maxLength у формах і довжина slugify
+export const NAME_MAX: Record<DictionaryKind, number> = { brands: 100, categories: 100, colors: 50 }
+export const SLUG_MAX = 60
+// #rrggbb
+export const HEX_LENGTH = 7
 
 const nameSchema = (kind: DictionaryKind) =>
   z

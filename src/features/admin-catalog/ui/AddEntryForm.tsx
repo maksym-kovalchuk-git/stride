@@ -5,7 +5,13 @@ import { startTransition, useActionState, useEffect, useRef, type SubmitEvent } 
 import { slugify } from '@/shared/lib/slug'
 
 import { createDictionaryEntry } from '../api/dictionaryActions'
-import type { DictionaryActionState, DictionaryKind } from '../model/dictionaryForm'
+import {
+  HEX_LENGTH,
+  NAME_MAX,
+  SLUG_MAX,
+  type DictionaryActionState,
+  type DictionaryKind,
+} from '../model/dictionaryForm'
 
 const initialState: DictionaryActionState = { kind: 'idle' }
 
@@ -41,11 +47,11 @@ export function AddEntryForm({ kind }: { kind: DictionaryKind }) {
         Назва
         <input
           name="name"
-          maxLength={kind === 'colors' ? 50 : 100}
+          maxLength={NAME_MAX[kind]}
           disabled={pending}
           onChange={(event) => {
             if (!slugTouched.current && slugRef.current) {
-              slugRef.current.value = slugify(event.target.value, 60)
+              slugRef.current.value = slugify(event.target.value, SLUG_MAX)
             }
           }}
         />
@@ -55,7 +61,7 @@ export function AddEntryForm({ kind }: { kind: DictionaryKind }) {
         <input
           ref={slugRef}
           name="slug"
-          maxLength={60}
+          maxLength={SLUG_MAX}
           disabled={pending}
           onChange={(event) => {
             // Стерли поле повністю — знову підставляємо з назви
@@ -66,7 +72,7 @@ export function AddEntryForm({ kind }: { kind: DictionaryKind }) {
       {kind === 'colors' && (
         <label style={label}>
           Hex (необов&apos;язково)
-          <input name="hex" placeholder="#1a2b3c" maxLength={7} size={9} disabled={pending} />
+          <input name="hex" placeholder="#1a2b3c" maxLength={HEX_LENGTH} size={9} disabled={pending} />
         </label>
       )}
       <button type="submit" disabled={pending}>
