@@ -40,7 +40,6 @@ export type ProductImage = {
   position: number
 }
 
-
 export type ProductWithRelations = Product & {
   brand: Brand
   category: Category
