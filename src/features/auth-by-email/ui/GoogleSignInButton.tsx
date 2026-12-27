@@ -13,7 +13,8 @@ export function GoogleSignInButton() {
     setError(null)
     const { error } = await createClient().auth.signInWithOAuth({
       provider: 'google',
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
+      // provider — для журналу: колбек звіряє його зі списком дозволених
+      options: { redirectTo: `${window.location.origin}/auth/callback?provider=google` },
     })
     if (error) {
       console.error('GoogleSignInButton: OAuth start failed', error)

@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation'
 
 import { logAuthEvent } from '@/shared/lib/audit/logAuthEvent'
+import { isLoginThrottled } from '@/shared/lib/audit/loginThrottle'
 import { createClient } from '@/shared/lib/supabase/server'
 
 import { signInSchema, signUpSchema, type AuthActionState } from '../model/authForm'
@@ -42,6 +43,12 @@ export async function signIn(_prev: AuthActionState, formData: FormData): Promis
   })
   if (!parsed.success) return firstIssue(parsed.error)
   const { email, password } = parsed.data
+
+  // До Supabase: його ліміт рахує за IP, а для нього всі покупці — IP сервера (loginThrottle.ts)
+  if (await isLoginThrottled(email)) {
+    await logAuthEvent({ action: 'login_failed', userId: null, changes: { email, reason: 'rate_limited' } })
+    return { kind: 'error', message: RATE_LIMITED }
+  }
 
   const supabase = await createClient()
   const { data, error } = await supabase.auth.signInWithPassword({ email, password })
