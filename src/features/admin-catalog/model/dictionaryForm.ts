@@ -92,6 +92,20 @@ export function parseUpdate(formData: FormData) {
     })
 }
 
+// Видалення: лише довідник і id. Чи використовується запис, не перевіряємо — відповість
+// зовнішній ключ (23503)
+export const deleteEntrySchema = z.object({
+  kind: kindSchema,
+  id: z.guid('Некоректний запис.'),
+})
+
+// Підписи в однині — для confirm і повідомлень
+export const DICTIONARY_ENTRY_LABELS: Record<DictionaryKind, string> = {
+  brands: 'бренд',
+  categories: 'категорію',
+  colors: 'колір',
+}
+
 // Результат серверної дії для useActionState. Тип живе тут, бо файл з 'use server'
 // може експортувати лише async-функції
 export type DictionaryActionState = { kind: 'idle' } | { kind: 'ok' } | { kind: 'error'; message: string }

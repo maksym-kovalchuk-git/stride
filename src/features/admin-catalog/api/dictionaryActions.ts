@@ -4,14 +4,18 @@ import { revalidatePath } from 'next/cache'
 
 import { requireAdmin } from '@/shared/lib/auth/requireAdmin'
 
-import { parseCreate, parseUpdate, type DictionaryActionState } from '../model/dictionaryForm'
+import {
+  deleteEntrySchema,
+  parseCreate,
+  parseUpdate,
+  type DictionaryActionState,
+  type DictionaryKind,
+} from '../model/dictionaryForm'
 
-// Додавання й перейменування брендів, категорій і кольорів. Як у saveProduct:
+// Додавання, перейменування й видалення брендів, категорій і кольорів. Як у saveProduct:
 //  - requireAdmin() — зрозуміла помилка для не-адміна;
 //  - запис під RLS ("Admins can manage brands/categories/colors"), не service-role ключем;
-//  - .select('id') після update: під RLS не-адмін чи видалений запис дають 0 рядків без помилки.
-// Видалення немає навмисно: порожній запис нічому не заважає, а бренд із товарами однаково
-// не дасть видалити зовнішній ключ
+//  - .select('id') після update/delete: під RLS не-адмін чи видалений запис дають 0 рядків без помилки
 
 const NO_ADMIN: DictionaryActionState = {
   kind: 'error',
@@ -96,6 +100,45 @@ export async function updateDictionaryEntry(
   }
   if (!data || data.length === 0) {
     return { kind: 'error', message: 'Запис не знайдено: можливо, його видалили.' }
+  }
+
+  revalidateDictionaryPaths()
+  return { kind: 'ok' }
+}
+
+// 23503: усі посилання на довідники — no action (products.brand_id і category_id з 0001,
+// product_variants.color_id з 0019, product_images.color_id з 0023), тож запис, що десь
+// використовується, навіть у прихованому товарі, база не видалить
+const IN_USE_MESSAGES: Record<DictionaryKind, string> = {
+  brands: 'Бренд використовується в товарах — видалити не можна. Можна перейменувати.',
+  categories: 'Категорія використовується в товарах — видалити не можна. Можна перейменувати.',
+  colors: 'Колір використовується у варіантах або фото — видалити не можна.',
+}
+
+// Помилковий slug у записі, який уже використовується: видалити не дасть ключ, змінити — 0025.
+// Виправлення — новий запис з правильним slug, перенести на нього товари у формі товару,
+// потім видалити старий
+export async function deleteDictionaryEntry(kind: DictionaryKind, id: string): Promise<DictionaryActionState> {
+  const admin = await requireAdmin()
+  if (!admin) return NO_ADMIN
+
+  const parsed = deleteEntrySchema.safeParse({ kind, id })
+  if (!parsed.success) {
+    return { kind: 'error', message: parsed.error.issues[0]?.message ?? 'Некоректні дані.' }
+  }
+
+  const { data, error } = await admin.supabase
+    .from(parsed.data.kind)
+    .delete()
+    .eq('id', parsed.data.id)
+    .select('id')
+  if (error) {
+    if (error.code === '23503') return { kind: 'error', message: IN_USE_MESSAGES[parsed.data.kind] }
+    console.error('deleteDictionaryEntry: delete failed', { kind: parsed.data.kind, error })
+    return { kind: 'error', message: 'Не вдалося видалити. Спробуйте ще раз.' }
+  }
+  if (!data || data.length === 0) {
+    return { kind: 'error', message: 'Запис уже видалено.' }
   }
 
   revalidateDictionaryPaths()

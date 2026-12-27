@@ -1,9 +1,10 @@
 'use client'
 
-import { startTransition, useActionState, type SubmitEvent } from 'react'
+import { startTransition, useActionState, useState, useTransition, type SubmitEvent } from 'react'
 
-import { updateDictionaryEntry } from '../api/dictionaryActions'
+import { deleteDictionaryEntry, updateDictionaryEntry } from '../api/dictionaryActions'
 import {
+  DICTIONARY_ENTRY_LABELS,
   HEX_LENGTH,
   NAME_MAX,
   type DictionaryActionState,
@@ -17,11 +18,31 @@ const initialState: DictionaryActionState = { kind: 'idle' }
 // Поля некеровані з defaultValue: після збереження в них уже те, що збережено
 export function EntryRow({ kind, entry }: { kind: DictionaryKind; entry: DictionaryEntry }) {
   const [state, formAction, pending] = useActionState(updateDictionaryEntry, initialState)
+  const [deleting, startDelete] = useTransition()
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const busy = pending || deleting
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
+    setDeleteError(null)
     const formData = new FormData(event.currentTarget)
     startTransition(() => formAction(formData))
+  }
+
+  // Чи використовується запис, заздалегідь не перевіряємо: відповість зовнішній ключ.
+  // Успіх — рядок зникне після revalidatePath у дії
+  function handleDelete() {
+    if (!window.confirm(`Видалити ${DICTIONARY_ENTRY_LABELS[kind]} «${entry.name}»?`)) return
+    setDeleteError(null)
+    startDelete(async () => {
+      try {
+        const result = await deleteDictionaryEntry(kind, entry.id)
+        if (result.kind === 'error') setDeleteError(result.message)
+      } catch (caught) {
+        console.error('EntryRow: delete failed', caught)
+        setDeleteError('Не вдалося видалити. Спробуйте ще раз.')
+      }
+    })
   }
 
   return (
@@ -50,7 +71,7 @@ export function EntryRow({ kind, entry }: { kind: DictionaryKind; entry: Diction
         defaultValue={entry.name}
         aria-label="Назва"
         maxLength={NAME_MAX[kind]}
-        disabled={pending}
+        disabled={busy}
       />
       {kind === 'colors' && (
         <input
@@ -60,17 +81,23 @@ export function EntryRow({ kind, entry }: { kind: DictionaryKind; entry: Diction
           placeholder="#1a2b3c"
           maxLength={HEX_LENGTH}
           size={9}
-          disabled={pending}
+          disabled={busy}
         />
       )}
       <code style={{ color: '#666' }}>{entry.slug}</code>
-      <button type="submit" disabled={pending}>
+      <button type="submit" disabled={busy}>
         Зберегти
       </button>
+      <button type="button" onClick={handleDelete} disabled={busy}>
+        Видалити
+      </button>
+      {/* Одне повідомлення на рядок: остання дія — видалення (його помилка) або збереження */}
       <span aria-live="polite">
         {pending && 'Зберігаємо…'}
-        {!pending && state.kind === 'error' && <span style={{ color: '#c00' }}>{state.message}</span>}
-        {!pending && state.kind === 'ok' && 'Збережено'}
+        {deleting && 'Видаляємо…'}
+        {!busy && deleteError && <span style={{ color: '#c00' }}>{deleteError}</span>}
+        {!busy && !deleteError && state.kind === 'error' && <span style={{ color: '#c00' }}>{state.message}</span>}
+        {!busy && !deleteError && state.kind === 'ok' && 'Збережено'}
       </span>
     </form>
   )

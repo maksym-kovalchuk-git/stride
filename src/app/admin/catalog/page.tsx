@@ -3,8 +3,9 @@ import { DICTIONARY_KINDS, DICTIONARY_TITLES } from '@/features/admin-catalog/mo
 import { AddEntryForm } from '@/features/admin-catalog/ui/AddEntryForm'
 import { EntryRow } from '@/features/admin-catalog/ui/EntryRow'
 
-// Довідники каталогу: бренди, категорії, кольори. Додавання й перейменування; slug після
-// створення не змінюється (він в адресах фільтрів), видалення немає.
+// Довідники каталогу: бренди, категорії, кольори. Додавання, перейменування й видалення;
+// slug після створення не змінюється (він в адресах фільтрів, 0025), а запис, що десь
+// використовується, не видалить зовнішній ключ.
 // Доступ — layout адмінки (requireAdmin), запис — під RLS
 export default async function AdminCatalogPage() {
   const dictionaries = await getDictionaries()
