@@ -50,8 +50,9 @@ export type CatalogCard = {
   colorSlug: string
   colorName: string
   colorHex: string | null
-  // Найнижча ціна серед розмірів цього кольору
+  // Найнижча й найвища ціна серед розмірів цього кольору (max_price — 0029)
   minPrice: number
+  maxPrice: number
   inStock: boolean
   // storage_path першого фото кольору; null — фото немає
   coverPath: string | null

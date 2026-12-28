@@ -39,8 +39,12 @@ export function CatalogCardView({ card }: { card: CatalogCard }) {
           )}
           {card.colorName}
         </p>
-        {/* Найнижча ціна серед розмірів: власна ціна варіанта може бути вищою */}
-        <p>від {formatMoney(card.minPrice)}</p>
+        {/* Найнижча ціна серед розмірів. «від» — лише коли розміри кольору коштують по-різному
+            (власна ціна варіанта); однакові ціни — просто ціна */}
+        <p>
+          {card.minPrice < card.maxPrice ? 'від ' : ''}
+          {formatMoney(card.minPrice)}
+        </p>
         {!card.inStock && <p style={{ color: '#c00', fontWeight: 600 }}>Немає в наявності</p>}
       </div>
     </Link>

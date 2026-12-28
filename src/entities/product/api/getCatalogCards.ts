@@ -27,6 +27,7 @@ type Row = {
   color_name: string
   color_hex: string | null
   min_price: number
+  max_price: number
   in_stock: boolean
   cover_path: string | null
 }
@@ -42,7 +43,7 @@ export async function getCatalogCards(filters: CatalogFilters = {}): Promise<Cat
     .from('catalog_cards')
     .select(
       'product_id, product_slug, product_name, brand_name, color_id, color_slug, color_name, color_hex, ' +
-        'min_price, in_stock, cover_path',
+        'min_price, max_price, in_stock, cover_path',
     )
     .eq('is_active', true)
     // Розпродані — в кінці; далі новіші; product_id + color_id — для стабільного порядку
@@ -88,6 +89,7 @@ export async function getCatalogCards(filters: CatalogFilters = {}): Promise<Cat
     colorHex: row.color_hex,
     // numeric може прийти рядком
     minPrice: Number(row.min_price),
+    maxPrice: Number(row.max_price),
     inStock: row.in_stock,
     coverPath: row.cover_path,
   }))
