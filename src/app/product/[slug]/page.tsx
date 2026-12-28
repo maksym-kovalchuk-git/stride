@@ -1,73 +1,20 @@
-import { notFound } from 'next/navigation'
-import ReactMarkdown from 'react-markdown'
+import { notFound, redirect } from 'next/navigation'
+
 import { getProductBySlug } from '@/entities/product/api/getProductBySlug'
-import { GENDER_LABELS, SEASON_LABELS } from '@/entities/product/model/attributes'
+import { getColorOptions } from '@/entities/product/model/productImages'
 
-import { ProductView } from './ProductView'
-
-type ProductPageProps = {
-  params: Promise<{ slug: string }>
-}
-
-export default async function ProductPage({ params }: ProductPageProps) {
+// /product/<slug> без кольору — редирект на сторінку кольору: перший у наявності, а якщо
+// розпродано все — перший узагалі (порядок getColorOptions, як у перемикачі).
+// Через цей редирект працюють старі посилання й «Відкрити в каталозі» з адмінки.
+// redirect, а не permanentRedirect: перший колір змінюється разом із залишками
+export default async function ProductPage({ params }: PageProps<'/product/[slug]'>) {
   const { slug } = await params
   const product = await getProductBySlug(slug)
+  if (!product) notFound()
 
-  if (!product) {
-    notFound()
-  }
+  const first = getColorOptions(product.variants)[0]
+  // Товар без варіантів: показати нічого, і в каталозі його картки теж немає
+  if (!first) notFound()
 
-  return (
-    <ProductView
-      product={product}
-      header={
-        <>
-          <p style={{ color: '#666' }}>{product.brand.name}</p>
-          <h1>{product.name}</h1>
-          <p style={{ fontSize: 20, fontWeight: 600, marginBottom: 16 }}>
-            {product.base_price} грн
-          </p>
-        </>
-      }
-    >
-        {/* Таблиця характеристик */}
-        <table style={{ width: '100%', marginTop: 24, borderCollapse: 'collapse' }}>
-          <tbody>
-            <tr style={{ borderTop: '1px solid #eee' }}>
-              <td style={{ padding: '8px 0', color: '#666' }}>Бренд</td>
-              <td style={{ padding: '8px 0', fontWeight: 500 }}>{product.brand.name}</td>
-            </tr>
-            <tr style={{ borderTop: '1px solid #eee' }}>
-              <td style={{ padding: '8px 0', color: '#666' }}>Категорія</td>
-              <td style={{ padding: '8px 0', fontWeight: 500 }}>{product.category.name}</td>
-            </tr>
-            {product.gender && (
-              <tr style={{ borderTop: '1px solid #eee' }}>
-                <td style={{ padding: '8px 0', color: '#666' }}>Стать</td>
-                <td style={{ padding: '8px 0', fontWeight: 500 }}>{GENDER_LABELS[product.gender]}</td>
-              </tr>
-            )}
-            {product.season && (
-              <tr style={{ borderTop: '1px solid #eee' }}>
-                <td style={{ padding: '8px 0', color: '#666' }}>Сезон</td>
-                <td style={{ padding: '8px 0', fontWeight: 500 }}>{SEASON_LABELS[product.season]}</td>
-              </tr>
-            )}
-            {product.material && (
-              <tr style={{ borderTop: '1px solid #eee', borderBottom: '1px solid #eee' }}>
-                <td style={{ padding: '8px 0', color: '#666' }}>Матеріал</td>
-                <td style={{ padding: '8px 0', fontWeight: 500 }}>{product.material}</td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-
-        {/* Markdown-опис */}
-        {product.description && (
-          <div style={{ marginTop: 24 }}>
-            <ReactMarkdown>{product.description}</ReactMarkdown>
-          </div>
-        )}
-    </ProductView>
-  )
+  redirect(`/product/${product.slug}/${first.color.slug}`)
 }

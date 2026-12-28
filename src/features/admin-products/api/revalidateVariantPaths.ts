@@ -8,5 +8,5 @@ export function revalidateVariantPaths(productId: string) {
   revalidatePath('/admin/products')
   revalidatePath(`/admin/products/${productId}`)
   revalidatePath('/catalog')
-  revalidatePath('/product/[slug]', 'page')
+  revalidatePath('/product/[slug]', 'layout')
 }
