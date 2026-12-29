@@ -8,8 +8,13 @@ import { GoogleSignInButton } from './GoogleSignInButton'
 
 const initialState: AuthActionState = { kind: 'idle' }
 
+type Props = {
+  // Куди повернути після входу; уже перевірений сторінкою, signIn перевіряє ще раз
+  next: string
+}
+
 // Не <form action>: при помилці React скинув би поля, і email довелося б вводити знову
-export function SignInForm() {
+export function SignInForm({ next }: Props) {
   const [state, formAction, pending] = useActionState(signIn, initialState)
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -20,6 +25,7 @@ export function SignInForm() {
 
   return (
     <form onSubmit={handleSubmit}>
+      <input type="hidden" name="next" value={next} />
       <div style={{ marginBottom: 12 }}>
         <input
           type="email"
@@ -48,7 +54,7 @@ export function SignInForm() {
       <button type="submit" disabled={pending} style={{ width: '100%', padding: 10 }}>
         {pending ? 'Вхід...' : 'Увійти'}
       </button>
-      <GoogleSignInButton />
+      <GoogleSignInButton next={next} />
     </form>
   )
 }

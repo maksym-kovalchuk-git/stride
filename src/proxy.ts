@@ -27,12 +27,14 @@ export async function proxy(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser()
 
-  const isProtectedRoute =
-    request.nextUrl.pathname.startsWith('/profile') ||
-    request.nextUrl.pathname.startsWith('/admin')
+  const { pathname, search } = request.nextUrl
+  const isProtectedRoute = pathname.startsWith('/account') || pathname.startsWith('/admin')
 
   if (isProtectedRoute && !user) {
+    // next — щоб після входу повернутися саме сюди (і на /account/orders/<id> з листа).
+    // Його перевіряє safeRedirectPath на сторінці входу й у signIn, тут лише передаємо
     const redirectUrl = new URL('/login', request.url)
+    redirectUrl.searchParams.set('next', pathname + search)
     return NextResponse.redirect(redirectUrl)
   }
 
