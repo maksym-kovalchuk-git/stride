@@ -71,7 +71,9 @@ export default async function AccountOrdersPage({ searchParams }: PageProps<'/ac
             {orders.map((order) => (
               <tr key={order.id} style={{ borderTop: '1px solid #eee' }}>
                 <td style={cell}>
-                  <code>{shortOrderId(order.id)}</code>
+                  <Link href={`/account/orders/${order.id}`}>
+                    <code>{shortOrderId(order.id)}</code>
+                  </Link>
                 </td>
                 <td style={cell}>{formatDateTime(order.createdAt)}</td>
                 <td style={cell}>

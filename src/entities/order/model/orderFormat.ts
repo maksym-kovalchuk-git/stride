@@ -30,6 +30,12 @@ export function isAwaitingCardPayment(order: { status: string; payment_method: s
   return order.status === 'pending' && order.payment_method === 'card_online'
 }
 
+// Скасоване, але оплачене: гроші треба повернути на картку (вручну, див. «Відомі ризики» в README).
+// Покупцю — «Оплату буде повернено», адмінці — needsRefund і фільтр «Потрібне повернення»
+export function isRefundDue(order: { status: string; liqpay_status: string | null }): boolean {
+  return order.status === 'cancelled' && order.liqpay_status === 'success'
+}
+
 // Сторінка відстеження на сайті Нової Пошти. ttn з бази — лише 14 цифр (check у 0017),
 // encodeURIComponent — про всяк випадок, якщо формат колись розшириться
 export function novaPoshtaTrackingUrl(ttn: string): string {
