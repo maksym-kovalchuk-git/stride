@@ -80,6 +80,6 @@ export async function saveProduct(_prev: SaveProductState, formData: FormData): 
   revalidatePath(`/admin/products/${id}`)
   // Публічні сторінки: назва, ціна чи «Активний» змінюють каталог і сторінку товару
   revalidatePath('/catalog')
-  revalidatePath('/product/[slug]', 'page')
+  revalidatePath('/product/[slug]', 'layout')
   return { kind: 'ok' }
 }

@@ -40,6 +40,24 @@ export type ProductImage = {
   position: number
 }
 
+// Картка каталогу — рядок view catalog_cards (0028): одна пара «товар + колір»
+export type CatalogCard = {
+  productId: string
+  productSlug: string
+  productName: string
+  brandName: string
+  colorId: string
+  colorSlug: string
+  colorName: string
+  colorHex: string | null
+  // Найнижча й найвища ціна серед розмірів цього кольору (max_price — 0029)
+  minPrice: number
+  maxPrice: number
+  inStock: boolean
+  // storage_path першого фото кольору; null — фото немає
+  coverPath: string | null
+}
+
 export type ProductWithRelations = Product & {
   brand: Brand
   category: Category

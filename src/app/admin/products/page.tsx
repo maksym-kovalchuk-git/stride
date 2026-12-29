@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { z } from 'zod'
 
+import { escapeLike } from '@/shared/lib/escapeLike'
 import { formatMoney } from '@/shared/lib/format'
 import { createClient } from '@/shared/lib/supabase/server'
 
@@ -37,12 +38,6 @@ type ProductRow = {
   brands: { name: string } | null
   categories: { name: string } | null
   product_variants: { stock: number }[]
-}
-
-// У ilike % означає «будь-що», а _ — «будь-який символ»: без екранування пошук «100%»
-// знайшов би все, що починається на «100». \ екрануємо першим, бо це сам символ екранування
-function escapeLike(value: string): string {
-  return value.replace(/[\\%_]/g, (char) => `\\${char}`)
 }
 
 function buildHref(params: { q: string; status: StatusFilter; page?: number }): string {

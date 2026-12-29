@@ -1,10 +1,9 @@
 import { getBrands } from '@/entities/brand/api/getBrands'
 import { getCategories } from '@/entities/category/api/getCategories'
 import { getFilterColors } from '@/entities/color/api/getFilterColors'
-import { getProducts } from '@/entities/product/api/getProducts'
+import { getCatalogCards } from '@/entities/product/api/getCatalogCards'
 import { GENDER_LABELS, PRODUCT_GENDERS, PRODUCT_SEASONS, SEASON_LABELS } from '@/entities/product/model/attributes'
-import { getPreviewImage } from '@/entities/product/model/productImages'
-import { productImageUrl } from '@/shared/lib/productImageUrl'
+import { CatalogCardView } from '@/entities/product/ui/CatalogCardView'
 import Link from 'next/link'
 
 type CatalogPageProps = {
@@ -23,20 +22,27 @@ type CatalogPageProps = {
 
 const ALL_SIZES = [36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46]
 
+// Число з адреси; порожнє чи не число («abc») — фільтра немає, а не NaN у запиті
+function numberParam(value: string | undefined): number | undefined {
+  if (!value) return undefined
+  const number = Number(value)
+  return Number.isFinite(number) ? number : undefined
+}
+
 export default async function CatalogPage({ searchParams }: CatalogPageProps) {
   const params = await searchParams
 
-  // Бренди, категорії й кольори — з бази і лише ті, що дають хоча б один товар:
-  // клік у фільтрі не веде в порожній каталог
-  const [products, brands, categories, colors] = await Promise.all([
-    getProducts({
+  // Картки — по одній на колір товару (catalog_cards, 0028), фільтри — у базі.
+  // Бренди, категорії й кольори фільтрів — з бази і лише ті, що дають хоча б одну картку
+  const [cards, brands, categories, colors] = await Promise.all([
+    getCatalogCards({
       categorySlug: params.category,
       brandSlug: params.brand,
       search: params.search,
-      minPrice: params.minPrice ? Number(params.minPrice) : undefined,
-      maxPrice: params.maxPrice ? Number(params.maxPrice) : undefined,
-      size: params.size ? Number(params.size) : undefined,
-      color: params.color,
+      minPrice: numberParam(params.minPrice),
+      maxPrice: numberParam(params.maxPrice),
+      size: numberParam(params.size),
+      colorSlug: params.color,
       season: params.season,
       gender: params.gender,
     }),
@@ -44,8 +50,6 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
     getCategories(),
     getFilterColors(),
   ])
-  // За фільтром кольору прев'ю — фото саме цього кольору
-  const filterColorId = params.color ? colors.find((color) => color.slug === params.color)?.id : undefined
 
   const buildUrl = (key: string, value: string | undefined) => {
     const sp = new URLSearchParams(params as Record<string, string>)
@@ -182,29 +186,11 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
           </button>
         </form>
 
-        <p>Знайдено: {products.length}</p>
+        <p>Знайдено: {cards.length}</p>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 20, marginTop: 20 }}>
-          {products.map((product) => (
-            <Link key={product.id} href={`/product/${product.slug}`}>
-              <div style={{ border: '1px solid #eee', padding: 16 }}>
-                {(() => {
-                  const preview = getPreviewImage(product, filterColorId)
-                  return preview ? (
-                    <img
-                      src={productImageUrl(preview.storage_path, 600)}
-                      alt={product.name}
-                      style={{ width: '100%', aspectRatio: '1 / 1', objectFit: 'cover' }}
-                    />
-                  ) : (
-                    <div style={{ width: '100%', aspectRatio: '1 / 1', background: '#f2f2f2' }} />
-                  )
-                })()}
-                <h3>{product.name}</h3>
-                <p>{product.brand.name}</p>
-                <p>{product.base_price} грн</p>
-              </div>
-            </Link>
+          {cards.map((card) => (
+            <CatalogCardView key={`${card.productId}:${card.colorId}`} card={card} />
           ))}
         </div>
       </div>

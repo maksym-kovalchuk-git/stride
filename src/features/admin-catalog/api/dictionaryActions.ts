@@ -45,7 +45,7 @@ function revalidateDictionaryPaths() {
   revalidatePath('/admin/catalog')
   revalidatePath('/admin/products', 'layout')
   revalidatePath('/catalog')
-  revalidatePath('/product/[slug]', 'page')
+  revalidatePath('/product/[slug]', 'layout')
 }
 
 export async function createDictionaryEntry(

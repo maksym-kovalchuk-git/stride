@@ -17,7 +17,7 @@ export async function getBrands(): Promise<Brand[]> {
     .order('name')
 
   if (error) {
-    // Як getProducts: каталог без фільтра брендів краще, ніж сторінка помилки
+    // Каталог без фільтра брендів краще, ніж сторінка помилки
     console.error('getBrands: failed to load brands', error)
     return []
   }
