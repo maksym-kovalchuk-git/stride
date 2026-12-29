@@ -1,14 +1,9 @@
 import Link from 'next/link'
 import { z } from 'zod'
 
-import {
-  formatDateTime,
-  formatMoney,
-  needsRefund,
-  paymentMethodLabel,
-  shortOrderId,
-  statusLabel,
-} from '@/features/admin-orders/model/orderFormat'
+import { paymentMethodLabel, shortOrderId, statusLabel } from '@/entities/order/model/orderFormat'
+import { needsRefund } from '@/features/admin-orders/model/orderFormat'
+import { formatDateTime, formatMoney } from '@/shared/lib/format'
 import { createClient } from '@/shared/lib/supabase/server'
 
 // Список замовлень адмінки. Серверний компонент: дані читаються серверним клієнтом із сесією

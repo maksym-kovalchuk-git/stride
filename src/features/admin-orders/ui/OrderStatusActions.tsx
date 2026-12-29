@@ -3,7 +3,7 @@
 import { startTransition, useActionState, type SubmitEvent } from 'react'
 
 import { setOrderStatus } from '../api/setOrderStatus'
-import { statusLabel } from '../model/orderFormat'
+import { statusLabel } from '@/entities/order/model/orderFormat'
 import {
   allowedTransitions,
   TRANSITION_BUTTON_LABELS,

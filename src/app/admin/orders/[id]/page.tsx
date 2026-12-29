@@ -3,16 +3,15 @@ import { notFound } from 'next/navigation'
 import { z } from 'zod'
 
 import {
-  formatDateTime,
-  formatMoney,
-  needsRefund,
   novaPoshtaTrackingUrl,
   paymentMethodLabel,
   shortOrderId,
   statusLabel,
-} from '@/features/admin-orders/model/orderFormat'
+} from '@/entities/order/model/orderFormat'
+import { needsRefund } from '@/features/admin-orders/model/orderFormat'
 import { OrderStatusActions } from '@/features/admin-orders/ui/OrderStatusActions'
 import { OrderStatusRollback } from '@/features/admin-orders/ui/OrderStatusRollback'
+import { formatDateTime, formatMoney } from '@/shared/lib/format'
 import { createClient } from '@/shared/lib/supabase/server'
 
 // Деталі замовлення в адмінці. Усі запити — серверним клієнтом користувача, тобто під RLS
