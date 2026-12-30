@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 
 import { logAuthEvent } from '@/shared/lib/audit/logAuthEvent'
+import { safeRedirectPath } from '@/shared/lib/safeRedirect'
 import { createClient } from '@/shared/lib/supabase/server'
 
 // Повернення з OAuth: обмін коду на сесію (cookies) і запис у журнал.
@@ -39,5 +40,6 @@ export async function GET(request: Request) {
   const isFirstSignIn = Math.abs(signedInAt - createdAt) < FIRST_SIGN_IN_TOLERANCE_MS
 
   await logAuthEvent({ action: isFirstSignIn ? 'signup' : 'login', userId: user.id, changes: { provider } })
-  return NextResponse.redirect(`${origin}/`)
+  // next передала кнопка входу; з адреси його може підставити будь-хто — лише внутрішній шлях
+  return NextResponse.redirect(`${origin}${safeRedirectPath(searchParams.get('next'))}`)
 }

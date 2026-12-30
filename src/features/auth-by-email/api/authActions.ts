@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 
 import { logAuthEvent } from '@/shared/lib/audit/logAuthEvent'
 import { isLoginThrottled } from '@/shared/lib/audit/loginThrottle'
+import { safeRedirectPath } from '@/shared/lib/safeRedirect'
 import { createClient } from '@/shared/lib/supabase/server'
 
 import { signInSchema, signUpSchema, type AuthActionState } from '../model/authForm'
@@ -63,7 +64,8 @@ export async function signIn(_prev: AuthActionState, formData: FormData): Promis
   }
 
   await logAuthEvent({ action: 'login', userId: data.user.id, changes: { provider: 'email' } })
-  redirect('/')
+  // next з прихованого поля форми — його може підробити будь-хто, тож лише внутрішній шлях
+  redirect(safeRedirectPath(formData.get('next')))
 }
 
 export async function signUp(_prev: AuthActionState, formData: FormData): Promise<AuthActionState> {

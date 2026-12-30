@@ -1,28 +1,25 @@
 import Link from 'next/link'
-import { createClient } from '@/shared/lib/supabase/server'
-import { SignOutButton } from '@/features/auth-by-email/ui/SignOutButton'
+
 import { CartCounter } from '@/entities/cart/ui/CartCounter'
+import { SignOutButton } from '@/features/auth-by-email/ui/SignOutButton'
+import { getViewer } from '@/shared/lib/auth/getViewer'
 
 export async function Header() {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const viewer = await getViewer()
 
   return (
     <header>
       <div className="flex gap-4 items-center">
-        <Link href="/">
-          Stride
-        </Link>
+        <Link href="/">Stride</Link>
 
-        <Link href="/catalog">
-          Каталог
-        </Link>
+        <Link href="/catalog">Каталог</Link>
 
-        <CartCounter /> 
+        <CartCounter />
 
-        {user ? (
+        {viewer ? (
           <>
-            <h3>Logged in as: {user.email}</h3>
+            <Link href="/account">Кабінет</Link>
+            {viewer.isAdmin && <Link href="/admin">Адмін-панель</Link>}
             <SignOutButton />
           </>
         ) : (

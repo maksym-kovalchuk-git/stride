@@ -3,16 +3,15 @@ import { notFound } from 'next/navigation'
 import { z } from 'zod'
 
 import {
-  formatDateTime,
-  formatMoney,
-  needsRefund,
   novaPoshtaTrackingUrl,
   paymentMethodLabel,
   shortOrderId,
   statusLabel,
-} from '@/features/admin-orders/model/orderFormat'
+} from '@/entities/order/model/orderFormat'
+import { needsRefund } from '@/features/admin-orders/model/orderFormat'
 import { OrderStatusActions } from '@/features/admin-orders/ui/OrderStatusActions'
 import { OrderStatusRollback } from '@/features/admin-orders/ui/OrderStatusRollback'
+import { formatDateTime, formatMoney } from '@/shared/lib/format'
 import { createClient } from '@/shared/lib/supabase/server'
 
 // Деталі замовлення в адмінці. Усі запити — серверним клієнтом користувача, тобто під RLS
@@ -41,18 +40,17 @@ type OrderRow = {
   } | null
 }
 
+// Назва, колір і розмір — знімок на момент купівлі (0030): адмін бачить те, що купили,
+// а не поточну назву після перейменування. SKU — з варіанта (поточний, для складу)
 type ItemRow = {
   id: string
   quantity: number
   price_at_purchase: number
+  product_name: string
+  color_name: string
+  size: number
   // variant_id nullable у схемі (0001), тож і вкладений рядок може бути null
-  product_variants: {
-    size: number
-    sku: string
-    // Колір з довідника через color_id (not null з 0019)
-    colors: { name: string } | null
-    products: { name: string } | null
-  } | null
+  product_variants: { sku: string } | null
 }
 
 type HistoryRow = {
@@ -90,7 +88,7 @@ export default async function AdminOrderDetailsPage({ params }: PageProps<'/admi
       .maybeSingle(),
     supabase
       .from('order_items')
-      .select('id, quantity, price_at_purchase, product_variants(size, sku, colors(name), products(name))')
+      .select('id, quantity, price_at_purchase, product_name, color_name, size, product_variants(sku)')
       .eq('order_id', orderId)
       .order('id'),
     supabase
@@ -297,9 +295,9 @@ export default async function AdminOrderDetailsPage({ params }: PageProps<'/admi
                 const variant = item.product_variants
                 return (
                   <tr key={item.id} style={{ borderTop: '1px solid #eee' }}>
-                    <td style={cellStyle}>{variant?.products?.name ?? '—'}</td>
-                    <td style={cellStyle}>{variant?.size ?? '—'}</td>
-                    <td style={cellStyle}>{variant?.colors?.name ?? '—'}</td>
+                    <td style={cellStyle}>{item.product_name}</td>
+                    <td style={cellStyle}>{Number(item.size)}</td>
+                    <td style={cellStyle}>{item.color_name}</td>
                     <td style={cellStyle}>{variant ? <code>{variant.sku}</code> : '—'}</td>
                     <td style={cellStyle}>{item.quantity}</td>
                     <td style={cellStyle}>{formatMoney(item.price_at_purchase)}</td>
