@@ -23,10 +23,10 @@ export type MyOrderItem = {
   id: string
   quantity: number
   price: number
-  size: number | null
-  colorName: string | null
-  // null — товар прихований: покупцю RLS його не віддає (див. getMyOrder)
-  productName: string | null
+  // Знімок на момент купівлі (0030) — є завжди, навіть якщо товар приховали чи перейменували
+  size: number
+  colorName: string
+  productName: string
   // Посилання на сторінку кольору — лише для активного товару
   href: string | null
   // storage_path першого фото кольору; null — фото немає
@@ -51,18 +51,22 @@ type OrderRow = {
   } | null
 }
 
+// Назва, колір і розмір — знімок на момент купівлі (0030), а не поточний каталог: товар могли
+// перейменувати чи приховати. Каталог — лише для посилання на сторінку кольору й фото
 type ItemRow = {
   id: string
   quantity: number
   price_at_purchase: number
+  product_name: string
+  color_name: string
+  size: number
   // variant_id nullable у схемі (0001), тож і вкладений рядок може бути null
   product_variants: {
-    size: number
     product_id: string
     color_id: string
-    colors: { name: string; slug: string } | null
+    colors: { slug: string } | null
     // null для покупця, якщо товар приховали: "Anyone can view active products"
-    products: { name: string; slug: string; is_active: boolean } | null
+    products: { slug: string; is_active: boolean } | null
   } | null
 }
 
@@ -90,8 +94,8 @@ export async function getMyOrder(userId: string, orderId: string): Promise<MyOrd
     supabase
       .from('order_items')
       .select(
-        'id, quantity, price_at_purchase, ' +
-          'product_variants(size, product_id, color_id, colors(name, slug), products(name, slug, is_active))',
+        'id, quantity, price_at_purchase, product_name, color_name, size, ' +
+          'product_variants(product_id, color_id, colors(slug), products(slug, is_active))',
       )
       .eq('order_id', orderId)
       .order('id'),
@@ -148,11 +152,11 @@ export async function getMyOrder(userId: string, orderId: string): Promise<MyOrd
       return {
         id: item.id,
         quantity: item.quantity,
-        // Ціна на момент покупки, а не поточна: вона могла змінитися
+        // Ціна, назва, колір і розмір — на момент купівлі, а не поточні
         price: Number(item.price_at_purchase),
-        size: variant?.size ?? null,
-        colorName: color?.name ?? null,
-        productName: product?.name ?? null,
+        size: Number(item.size),
+        colorName: item.color_name,
+        productName: item.product_name,
         // is_active явно: адміну RLS віддає й приховані товари, а їхня сторінка — 404
         href: product?.is_active && color ? `/product/${product.slug}/${color.slug}` : null,
         imagePath: variant ? (covers.get(`${variant.product_id}:${variant.color_id}`) ?? null) : null,

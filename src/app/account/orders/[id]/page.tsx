@@ -120,15 +120,11 @@ export default async function AccountOrderPage({ params }: PageProps<'/account/o
                     )}
                   </td>
                   <td style={cell}>
-                    {item.href ? (
-                      <Link href={item.href}>{item.productName}</Link>
-                    ) : (
-                      // Прихований товар покупцю не віддає RLS — назви немає (знімка назви в позиції теж)
-                      (item.productName ?? <span style={{ color: '#666' }}>Товар більше не продається</span>)
-                    )}
+                    {/* Назва — зі знімка купівлі; посилання — лише поки товар продається */}
+                    {item.href ? <Link href={item.href}>{item.productName}</Link> : item.productName}
                   </td>
-                  <td style={cell}>{item.size ?? '—'}</td>
-                  <td style={cell}>{item.colorName ?? '—'}</td>
+                  <td style={cell}>{item.size}</td>
+                  <td style={cell}>{item.colorName}</td>
                   <td style={cell}>{item.quantity}</td>
                   <td style={cell}>{formatMoney(item.price)}</td>
                   <td style={cell}>{formatMoney(item.price * item.quantity)}</td>
