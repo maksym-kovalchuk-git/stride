@@ -119,7 +119,10 @@ grant execute on function public.cancel_order(uuid) to service_role;
 -- і скасує всі pending-замовлення
 revoke execute on function public.cancel_expired_orders(int) from public, anon, authenticated;
 
--- pg_cron має бути увімкнений у Dashboard → Database → Extensions.
+-- На порожній базі (локально, CI) розширення ще немає. Якщо його вже ввімкнули
+-- через Dashboard, рядок нічого не робить
+create extension if not exists pg_cron with schema pg_catalog;
+
 -- Назване завдання: повторний schedule з тією ж назвою оновлює його, а не дублює
 select cron.schedule(
   'cancel-expired-orders',
